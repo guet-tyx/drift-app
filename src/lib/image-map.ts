@@ -1,0 +1,87 @@
+/**
+ * ⚠️ 本文件由 scripts/sync-web-data.mjs 自动生成，勿手改。
+ * 源：D:\agent开发\前端demo\二次元音乐网站
+ * 如需修改请改源仓库后重新执行同步脚本。
+ */
+
+/** web 路径 → RN 资源模块 的静态映射（动态 require 无法运行，故构建期生成） */
+declare const require: (path: string) => number;
+
+export const IMAGE_MAP: Record<string, number> = {
+  "/images/avatar-lumen.png": require("../../assets/characters/avatar-lumen.png"),
+  "/images/avatar-sio.png": require("../../assets/characters/avatar-sio.png"),
+  "/images/avatar-soku.png": require("../../assets/characters/avatar-soku.png"),
+  "/images/avatar-yoe.png": require("../../assets/characters/avatar-yoe.png"),
+  "/images/character-main.webp": require("../../assets/characters/character-main.webp"),
+  "/images/cover-anime-1.png": require("../../assets/covers/anime/cover-anime-1.png"),
+  "/images/cover-anime-2.png": require("../../assets/covers/anime/cover-anime-2.png"),
+  "/images/cover-anime-3.png": require("../../assets/covers/anime/cover-anime-3.png"),
+  "/images/cover-anime-4.png": require("../../assets/covers/anime/cover-anime-4.png"),
+  "/images/covers/cover-t01.webp": require("../../assets/covers/cover-t01.webp"),
+  "/images/covers/cover-t02.webp": require("../../assets/covers/cover-t02.webp"),
+  "/images/covers/cover-t03.webp": require("../../assets/covers/cover-t03.webp"),
+  "/images/covers/cover-t04.webp": require("../../assets/covers/cover-t04.webp"),
+  "/images/covers/cover-t05.webp": require("../../assets/covers/cover-t05.webp"),
+  "/images/covers/cover-t06.webp": require("../../assets/covers/cover-t06.webp"),
+  "/images/covers/cover-t07.webp": require("../../assets/covers/cover-t07.webp"),
+  "/images/covers/cover-t08.webp": require("../../assets/covers/cover-t08.webp"),
+  "/images/covers/cover-t09.webp": require("../../assets/covers/cover-t09.webp"),
+  "/images/covers/cover-t10.webp": require("../../assets/covers/cover-t10.webp"),
+  "/images/covers/cover-t11.webp": require("../../assets/covers/cover-t11.webp"),
+  "/images/covers/cover-t12.webp": require("../../assets/covers/cover-t12.webp"),
+  "/images/covers/cover-t13.webp": require("../../assets/covers/cover-t13.webp"),
+  "/images/covers/cover-t14.webp": require("../../assets/covers/cover-t14.webp"),
+  "/images/covers/cover-t15.webp": require("../../assets/covers/cover-t15.webp"),
+  "/images/covers/cover-t16.webp": require("../../assets/covers/cover-t16.webp"),
+  "/images/covers/cover-t17.webp": require("../../assets/covers/cover-t17.webp"),
+  "/images/covers/cover-t18.webp": require("../../assets/covers/cover-t18.webp"),
+  "/images/covers/cover-t19.webp": require("../../assets/covers/cover-t19.webp"),
+  "/images/covers/cover-t20.webp": require("../../assets/covers/cover-t20.webp"),
+  "/images/covers/cover-t21.webp": require("../../assets/covers/cover-t21.webp"),
+  "/images/covers/cover-t22.webp": require("../../assets/covers/cover-t22.webp"),
+  "/images/covers/cover-t23.webp": require("../../assets/covers/cover-t23.webp"),
+  "/images/covers/cover-t24.webp": require("../../assets/covers/cover-t24.webp"),
+  "/images/covers/cover-t25.webp": require("../../assets/covers/cover-t25.webp"),
+  "/images/covers/cover-t26.webp": require("../../assets/covers/cover-t26.webp"),
+  "/images/covers/cover-t27.webp": require("../../assets/covers/cover-t27.webp"),
+  "/images/covers/cover-t28.webp": require("../../assets/covers/cover-t28.webp"),
+  "/images/covers/cover-t29.webp": require("../../assets/covers/cover-t29.webp"),
+  "/images/covers/cover-t30.webp": require("../../assets/covers/cover-t30.webp"),
+  "/images/covers/cover-t31.webp": require("../../assets/covers/cover-t31.webp"),
+  "/images/covers/cover-t32.webp": require("../../assets/covers/cover-t32.webp"),
+  "/images/covers/cover-t33.webp": require("../../assets/covers/cover-t33.webp"),
+  "/images/covers/cover-t34.webp": require("../../assets/covers/cover-t34.webp"),
+  "/images/covers/cover-t35.webp": require("../../assets/covers/cover-t35.webp"),
+  "/images/covers/cover-t36.webp": require("../../assets/covers/cover-t36.webp"),
+  "/images/covers/cover-t37.webp": require("../../assets/covers/cover-t37.webp"),
+  "/images/covers/cover-t38.webp": require("../../assets/covers/cover-t38.webp"),
+  "/images/covers/cover-t39.webp": require("../../assets/covers/cover-t39.webp"),
+  "/images/covers/cover-t40.webp": require("../../assets/covers/cover-t40.webp"),
+  "/images/covers/cover-t41.webp": require("../../assets/covers/cover-t41.webp"),
+  "/images/covers/cover-t42.webp": require("../../assets/covers/cover-t42.webp"),
+  "/images/covers/cover-t43.webp": require("../../assets/covers/cover-t43.webp"),
+  "/images/covers/cover-t44.webp": require("../../assets/covers/cover-t44.webp"),
+  "/images/covers/cover-t45.webp": require("../../assets/covers/cover-t45.webp"),
+  "/images/covers/cover-t46.webp": require("../../assets/covers/cover-t46.webp"),
+  "/images/covers/cover-t47.webp": require("../../assets/covers/cover-t47.webp"),
+  "/images/covers/cover-t48.webp": require("../../assets/covers/cover-t48.webp"),
+  "/images/covers/cover-t49.webp": require("../../assets/covers/cover-t49.webp"),
+  "/images/covers/cover-t50.webp": require("../../assets/covers/cover-t50.webp"),
+  "/images/covers/cover-t51.webp": require("../../assets/covers/cover-t51.webp"),
+  "/images/covers/cover-t52.webp": require("../../assets/covers/cover-t52.webp"),
+  "/images/lumen-main.webp": require("../../assets/characters/lumen-main.webp"),
+  "/images/playlist-covers/pl-anime-ost.webp": require("../../assets/playlist-covers/pl-anime-ost.webp"),
+  "/images/playlist-covers/pl-jp-breeze.webp": require("../../assets/playlist-covers/pl-jp-breeze.webp"),
+  "/images/playlist-covers/pl-night-postrock.webp": require("../../assets/playlist-covers/pl-night-postrock.webp"),
+  "/images/playlist-covers/pl-rain-piano.webp": require("../../assets/playlist-covers/pl-rain-piano.webp"),
+  "/images/playlist-covers/pl-stardust-electro.webp": require("../../assets/playlist-covers/pl-stardust-electro.webp"),
+  "/images/playlist-covers/pl-study-piano.webp": require("../../assets/playlist-covers/pl-study-piano.webp"),
+  "/images/soku-main.webp": require("../../assets/characters/soku-main.webp"),
+  "/images/star-sea-bg.webp": require("../../assets/backgrounds/star-sea-bg.webp"),
+  "/images/yoe-main.webp": require("../../assets/characters/yoe-main.webp"),
+};
+
+/** 取 web 路径对应的图片资源（未命中返回 undefined） */
+export function imageSource(webPath: string | undefined): number | undefined {
+  return webPath ? IMAGE_MAP[webPath] : undefined;
+}

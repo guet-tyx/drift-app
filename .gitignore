@@ -39,3 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# IDE
+.idea/
+.vscode/
+
+# 本地 GUI 测试截图（模拟器截图，不入库）
+gui-test-screenshots/
