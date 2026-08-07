@@ -2,24 +2,28 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { CreatePlaylistSheet } from "@/components/playlist/CreatePlaylistSheet";
 import { PlaylistCard } from "@/components/playlist/PlaylistCard";
 import { PlaylistFilterBar } from "@/components/playlist/PlaylistFilterBar";
+import { UgcZone } from "@/components/playlist/UgcZone";
 import { SectionHead } from "@/components/shared/SectionHead";
 import { PLAYLISTS } from "@/data/playlists";
 import {
   ALL,
   filterAndSort,
+  isFilterActive,
   isRecommended,
   type SortKey,
 } from "@/lib/playlist-filter";
 import { colors, font, radius, spacing } from "@/theme";
 
-/** 歌单广场（对应网站 PlaylistSquare）：三维筛选 + 排序 + 推荐置顶 + 双列网格 + 空态 */
+/** 歌单广场（对应网站 PlaylistSquare）：三维筛选 + 排序 + 推荐置顶 + 双列网格 + 空态 + 船客自建 */
 export default function PlaylistScreen() {
   const [tag, setTag] = useState(ALL);
   const [scene, setScene] = useState(ALL);
   const [mood, setMood] = useState(ALL);
   const [sort, setSort] = useState<SortKey>("recommend");
+  const [createOpen, setCreateOpen] = useState(false);
 
   const filtered = useMemo(
     () => filterAndSort(PLAYLISTS, { tag, scene, mood, sort }),
@@ -27,6 +31,8 @@ export default function PlaylistScreen() {
   );
   // 推荐区：筛选结果中带「推荐」角标的（对齐网站 slice(0,4) 语义）
   const featured = filtered.filter(isRecommended).slice(0, 4);
+  // 无筛选时展示「船客自建」专区（对齐网站 !filterActive 语义，忽略排序）
+  const showUgcZone = !isFilterActive({ tag, scene, mood });
 
   const resetFilters = () => {
     setTag(ALL);
@@ -82,9 +88,12 @@ export default function PlaylistScreen() {
               </View>
             ) : null
           }
+          ListFooterComponent={showUgcZone ? <UgcZone onCreate={() => setCreateOpen(true)} /> : null}
           renderItem={({ item }) => <PlaylistCard playlist={item} />}
         />
       )}
+
+      <CreatePlaylistSheet visible={createOpen} onClose={() => setCreateOpen(false)} />
     </SafeAreaView>
   );
 }

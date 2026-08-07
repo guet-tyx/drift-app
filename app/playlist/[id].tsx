@@ -15,13 +15,16 @@ import {
   playlistTracks,
 } from "@/lib/music-utils";
 import { usePlayerStore } from "@/stores/player";
+import { useUgcPlaylistsStore } from "@/stores/ugcPlaylists";
 import { colors, font, glow, radius, spacing } from "@/theme";
 
-/** 歌单详情（对应网站 PlaylistDetailPage）：头部 + 操作行 + 曲目列表 + 同风格推荐 */
+/** 歌单详情（对应网站 PlaylistDetailPage）：头部 + 操作行 + 曲目列表 + 同风格推荐；支持官方/UGC */
 export default function PlaylistDetailScreen() {
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(idParam) ? idParam[0] : idParam;
-  const playlist = PLAYLISTS.find((p) => p.id === id) ?? null;
+  const ugcPlaylists = useUgcPlaylistsStore((s) => s.playlists);
+  const playlist =
+    PLAYLISTS.find((p) => p.id === id) ?? ugcPlaylists.find((p) => p.id === id) ?? null;
 
   const playQueue = usePlayerStore((s) => s.playQueue);
   const playQueueAt = usePlayerStore((s) => s.playQueueAt);
