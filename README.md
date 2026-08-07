@@ -101,12 +101,12 @@ npm run check            # 门禁：typecheck + test
 漂流瓶走 **双分支** 架构（`src/lib/supabase/core.ts` + `src/lib/api/cloud.ts`）：
 
 - **云端模式**：`.env.local` 配置 `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`（与网站**共用同一 Supabase 项目**，anon key 为 publishable key，可安全发布）→ 匿名登录后调 RPC（launch_bottle / pick_bottle / reply_bottle / fetch_drift_feed / toggle_like / fetch_leaderboard …），数据与网站共用。
-- **本地模拟模式**：未配置 env，或网络不可达 / 匿名登录失败 / RPC 网络异常时，**自动降级**为 MMKV 本地模拟池（`drift_bottles_pool` 等键，冷启动植入 6 艘「星海信使」系统瓶），全流程离线可玩；网络异常会在本会话内标记 `degradeCloud`，不再反复重试。
+- **本地模拟模式**：未配置 env，或网络不可达 / 匿名登录失败 / RPC 网络异常时，**自动降级**为 MMKV 本地模拟池（`drift_bottles_pool` 等键，冷启动植入 6 艘「星海信使」系统瓶），全流程离线可玩；降级为**限期冷却**（`DEGRADE_TTL_MS`，默认 2 分钟），冷却期内不重复打网络，结束后自动重试云端（无需重启 App）；`__DEV__` 下控制台会打印降级/恢复原因，便于定位。
 - **审核**：客户端 `isSafeText`（`src/data/bad-words.ts` 敏感词表，与网站同步）为第一道防线，服务端 `has_bad_word()` RPC 为权威校验；另有举报入口（瓶子/回信）。
 - **身份联动**：启航 / 拾瓶 / 回信写入 `drift_sailor_stats` 并解锁 first-launch / first-reply / pick-10 徽章、触发羁绊与每日任务（pick_1 / reply_1），船员证面板实时可查。
-- 配置说明：`autoRefreshToken: false`（离线优先，不驻留 token 刷新定时器；会话过期由 RPC 401 → 自动降级本地兜底）；auth storage 复用 MMKV，未引入 `expo-secure-store` 等额外原生依赖。
+- 配置说明：`autoRefreshToken: false`（离线优先，不驻留 token 刷新定时器；会话过期由 RPC 401 → 自动降级本地兜底）；auth storage 复用 MMKV，未引入 `expo-secure-store` 等额外原生依赖。会话就绪后会幂等调用 `get_or_create_sailor` 补齐 sailors 行（写入类 RPC 从中读 `anon_mark`，缺行会 23502，见 `supabase/core.ts`）。
 
-> 💡 模拟器 DNS 偶发无法解析 supabase 域名时，漂流瓶自动走本地模式，功能不受影响；确认网络连通后重启 App 即可切回云端。
+> 💡 模拟器 DNS 偶发无法解析 supabase 域名时，漂流瓶自动走本地模式，功能不受影响；网络恢复后等待冷却期（≤2 分钟）结束即自动切回云端，无需重启。
 
 ### release 签名
 
