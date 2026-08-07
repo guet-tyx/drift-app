@@ -7,9 +7,38 @@ import type { Sailor } from "@/types/social";
 /** MMKV 键（drift_* 命名） */
 const SAILOR_KEY = "drift_sailor";
 const BOND_DAILY_KEY = "drift_bond_daily";
+const BOTTLE_STATS_KEY = "drift_sailor_stats";
 
 /** 本地游客 id */
 export const GUEST_ID = "local-guest";
+
+/** 漂流瓶行为累计（徽章判定数据源；Phase C 起随瓶行为写入） */
+export interface BottleStats {
+  launched: number;
+  picked: number;
+  replied: number;
+}
+
+/** 读取瓶行为累计（缺省 0） */
+export function readBottleStats(): BottleStats {
+  return getJson<BottleStats>(BOTTLE_STATS_KEY, { launched: 0, picked: 0, replied: 0 });
+}
+
+/** 行为动作 → 统计字段映射（launch 动词 vs launched 名词） */
+const KIND_TO_STAT: Record<"launch" | "pick" | "reply", keyof BottleStats> = {
+  launch: "launched",
+  pick: "picked",
+  reply: "replied",
+};
+
+/** 记录一次瓶行为（launch/pick/reply），写回并返回累计 */
+export function addBottleStats(kind: keyof typeof KIND_TO_STAT): BottleStats {
+  const stats = readBottleStats();
+  const statKey = KIND_TO_STAT[kind];
+  const next = { ...stats, [statKey]: stats[statKey] + 1 };
+  setJson(BOTTLE_STATS_KEY, next);
+  return next;
+}
 
 /** 读取并补齐缺省字段（跨版本迁移兜底）；数据无效返回 null */
 function sanitize(raw: unknown): Sailor | null {

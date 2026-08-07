@@ -41,6 +41,9 @@ const FILES = [
   // 纯逻辑（无浏览器依赖）
   // 注：random.ts 不在白名单——App 端是其超集（含 shuffle），同步会被网站版覆盖丢失
   ["src/lib/recommend/fmEngine.ts", "src/lib/recommend/fmEngine.ts"],
+  // 社区内容审核：敏感词表 + 客户端前置过滤（服务端 RPC 为权威校验）
+  ["src/data/bad-words.ts", "src/data/bad-words.ts"],
+  ["src/lib/api/moderation.ts", "src/lib/api/moderation.ts"],
 ];
 
 /** 角色立绘（public/images 根目录） */

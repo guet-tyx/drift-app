@@ -11,7 +11,8 @@
   - 公告跑马灯「航线」、角色区「星海守望者」每日一句、歌单横滑推荐
 - **播放器**（全屏 Modal）：曲目列表 / 进度拖动 / 三种播放模式（顺序、单曲、随机）/ 收藏 / 定时关闭（15/30/60/自定义）
 - **歌单广场**：风格 × 场景 × 情绪筛选 + 排序，歌单详情可播放全部 / 收藏
-- **底部导航**：首页 / 歌单 / 船员证 / 设置
+- **漂流（社区）**：投瓶（绑定当前播放歌曲）→ 拾瓶 → 回信，漂流广场（最新/热门）点赞、今日热榜、星海来讯收件箱、敏感词前置审核 + 举报；行为联动船员证（羁绊/徽章/每日任务）
+- **底部导航**：首页 / 歌单 / 船员证 / 漂流 / 设置
 - **Mini Player**：底部常驻播放条，全局切歌
 
 ## 🛠 技术栈
@@ -25,23 +26,27 @@
 | 动效 | react-native-reanimated（跑马灯 / 进度条，只动 transform/opacity） |
 | 图标 | react-native-svg 纯矢量频道图标（规避模拟器 emoji 渲染异常） |
 | 存储 | react-native-mmkv |
+| 社区后端 | @supabase/supabase-js（匿名客户端，与网站共用同一项目；未配置时自动降级本地模拟模式） |
 
 ## 📁 目录结构
 
 ```
 app/                      # expo-router 页面
-  (tabs)/                 # 底部 Tab：首页 / 歌单 / 船员证 / 设置
+  (tabs)/                 # 底部 Tab：首页 / 歌单 / 船员证 / 漂流 / 设置
   player/                 # 全屏播放器（Modal）
 src/
   components/
     home/                 # Hero / Marquee / CharacterStrip / PlaylistRail / ChannelIcon
+    bottle/               # LaunchCard / DockCard / DriftCard / DriftSquare / HotTodayPanel / InboxModal
     player/               # MiniPlayer / ChannelTabs / ProgramList / ProgressSlider / SleepTimerSheet
     shared/               # GlassCard / SectionHead / StarSeaBg（全站玻璃卡 + 星海背景）
-  data/                   # 从网站同步的静态数据：曲库 / 歌单 / 频道 / 角色 / 每日一句
+  data/                   # 从网站同步的静态数据：曲库 / 歌单 / 频道 / 角色 / 每日一句 / 敏感词
   lib/
+    api/                  # 漂流瓶 / 热榜 查询层（cloud.ts 云端执行 + 网络异常自动降级本地）
+    supabase/             # 匿名客户端（url-polyfill + MMKV auth storage）
     audio/                # RNTP 播放服务与封装
     recommend/fmEngine.ts # 私人 FM 推荐引擎（纯 TS）
-  stores/player.ts        # 播放状态（Zustand）
+  stores/                 # player / listen / identity / quests / ugcPlaylists / bottle（Zustand）
   theme/                  # 设计变量（深空蓝玻璃卡配色）
   types/                  # 数据模型（与网站同源）
 scripts/                  # 数据同步 / smoke 检查 / 依赖补丁
@@ -91,6 +96,18 @@ npm run check            # 门禁：typecheck + test
 
 配置项与 release 签名见 `.env.example`。
 
+## 🌊 社区功能（漂流瓶 / 热榜 / 审核）
+
+漂流瓶走 **双分支** 架构（`src/lib/supabase/core.ts` + `src/lib/api/cloud.ts`）：
+
+- **云端模式**：`.env.local` 配置 `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`（与网站**共用同一 Supabase 项目**，anon key 为 publishable key，可安全发布）→ 匿名登录后调 RPC（launch_bottle / pick_bottle / reply_bottle / fetch_drift_feed / toggle_like / fetch_leaderboard …），数据与网站共用。
+- **本地模拟模式**：未配置 env，或网络不可达 / 匿名登录失败 / RPC 网络异常时，**自动降级**为 MMKV 本地模拟池（`drift_bottles_pool` 等键，冷启动植入 6 艘「星海信使」系统瓶），全流程离线可玩；网络异常会在本会话内标记 `degradeCloud`，不再反复重试。
+- **审核**：客户端 `isSafeText`（`src/data/bad-words.ts` 敏感词表，与网站同步）为第一道防线，服务端 `has_bad_word()` RPC 为权威校验；另有举报入口（瓶子/回信）。
+- **身份联动**：启航 / 拾瓶 / 回信写入 `drift_sailor_stats` 并解锁 first-launch / first-reply / pick-10 徽章、触发羁绊与每日任务（pick_1 / reply_1），船员证面板实时可查。
+- 配置说明：`autoRefreshToken: false`（离线优先，不驻留 token 刷新定时器；会话过期由 RPC 401 → 自动降级本地兜底）；auth storage 复用 MMKV，未引入 `expo-secure-store` 等额外原生依赖。
+
+> 💡 模拟器 DNS 偶发无法解析 supabase 域名时，漂流瓶自动走本地模式，功能不受影响；确认网络连通后重启 App 即可切回云端。
+
 ### release 签名
 
 `/android` 由 `expo prebuild` 生成且不入库，因此 release 签名固化在 config plugin `plugins/with-release-signing.js`：prebuild 时从 `DRIFT_RELEASE_*` 环境变量读取证书路径/口令，注入 `android/app/build.gradle` 的 release signingConfig（不再用 debug.keystore）。仓库根目录已有 dev 专用 `release.keystore`（gitignored，口令 `drift-release`，见插件默认值）。**上架前必须替换为正式证书并重跑 `npx expo prebuild`。**
@@ -106,8 +123,9 @@ npm run check            # 门禁：typecheck + test
 
 | 阶段 | 内容 |
 |---|---|
-| ✅ MVP（当前） | 首页、播放器、5 频道电台、歌单广场 / 详情、收藏、播放模式、定时关闭 |
-| 🚧 二期 | AI 角色聊天、漂流瓶、船员证、星海周报、同船弹幕、UGC 歌单 |
+| ✅ MVP（当前） | 首页、播放器、5 频道电台、歌单广场 / 详情、收藏、播放模式、定时关闭、身份与成长体系、UGC 歌单、主持人气泡 |
+| ✅ 社区（Phase C） | 漂流瓶（投/拾/回信）、漂流广场、今日热榜、星海来讯、敏感词审核 + 举报、Supabase 匿名客户端（离线自动降级） |
+| 🚧 二期 | AI 角色聊天、星海周榜 / 金句集、同船弹幕、关注、留言墙、共听 |
 
 详见 [`APP_DEV_PLAN.md`](./APP_DEV_PLAN.md)。
 

@@ -2,8 +2,10 @@ import { create } from "zustand";
 
 import { pendingBadges, SKINS } from "@/data/collection";
 import {
+  addBottleStats,
   createDefaultSailor,
   earnBond as earnBondLocal,
+  readBottleStats,
   readSailor,
   renameSailor,
   writeSailor,
@@ -11,6 +13,28 @@ import {
 import type { QuestRewardResult } from "@/lib/quests";
 import { useListenStore } from "@/stores/listen";
 import type { Sailor, SailorStats } from "@/types/social";
+
+/** 徽章判定用的合并统计：收听比赛数据 + 漂流瓶行为累计（Phase C 解锁） */
+function mergedSailorStats(listen: { streak: number; maxListenStreak: number }): SailorStats {
+  const bottles = readBottleStats();
+  return {
+    launched: bottles.launched,
+    picked: bottles.picked,
+    replied: bottles.replied,
+    listenStreak: listen.streak,
+    maxListenStreak: listen.maxListenStreak,
+  };
+}
+
+/** 徽章判定并解锁（依赖当前 listen + 瓶统计） */
+function checkBadges(get: () => IdentityState): void {
+  const listen = useListenStore.getState();
+  const sailor = get().sailor;
+  if (!sailor) return;
+  for (const b of pendingBadges(mergedSailorStats(listen), sailor.badges)) {
+    get().unlockBadge(b.id);
+  }
+}
 
 /**
  * 星尘船员证 store（本地优先，对齐网站 identity store 去 Supabase）：
@@ -30,6 +54,8 @@ interface IdentityState {
   applyQuestReward: (r: QuestRewardResult) => void;
   /** 收听行为副作用：连续 3 首羁绊 + 徽章判定（由 useBondTracker 在切歌时调用） */
   noteListenEffects: () => void;
+  /** 漂流瓶行为副作用（Phase C）：瓶统计累计 + 羁绊 + 徽章判定（由 bottle store 在成功动作后调用） */
+  noteBottleEffects: (kind: "launch" | "pick" | "reply") => void;
 }
 
 export const useIdentityStore = create<IdentityState>()((set, get) => ({
@@ -92,17 +118,14 @@ export const useIdentityStore = create<IdentityState>()((set, get) => ({
       get().earnBond("listen", true);
       useListenStore.getState().resetStreak();
     }
-    // 徽章判定（漂流瓶类统计 App 恒 0，保持锁定；listen-3 由 maxListenStreak 达成）
-    const stats: SailorStats = {
-      launched: 0,
-      picked: 0,
-      replied: 0,
-      listenStreak: listen.streak,
-      maxListenStreak: listen.maxListenStreak,
-    };
-    const sailor = get().sailor;
-    if (sailor) {
-      for (const b of pendingBadges(stats, sailor.badges)) get().unlockBadge(b.id);
-    }
+    // 徽章判定（listen-3 由 maxListenStreak 达成；瓶统计见 noteBottleEffects）
+    checkBadges(get);
+  },
+
+  noteBottleEffects: (kind) => {
+    // 瓶行为累计（launch/pick/reply 均有天然每日限额，无需 oncePerDay 去重）
+    addBottleStats(kind);
+    get().earnBond(kind);
+    checkBadges(get);
   },
 }));

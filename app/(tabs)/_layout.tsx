@@ -10,6 +10,7 @@ const TAB_ICONS: Record<string, string> = {
   playlist: "🎵",
   sailor: "🛶",
   settings: "⚙️",
+  bottle: "🌊",
 };
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
@@ -45,6 +46,10 @@ export default function TabLayout() {
         <Tabs.Screen
           name="sailor"
           options={{ title: "船员证", tabBarIcon: ({ focused }) => <TabIcon name="sailor" focused={focused} /> }}
+        />
+        <Tabs.Screen
+          name="bottle"
+          options={{ title: "漂流", tabBarIcon: ({ focused }) => <TabIcon name="bottle" focused={focused} /> }}
         />
         <Tabs.Screen
           name="settings"
