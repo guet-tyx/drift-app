@@ -64,6 +64,25 @@ export async function loadQueue(tracks: Track[], index: number): Promise<void> {
   await TrackPlayer.play();
 }
 
+/**
+ * 重建整个队列并在 index 处用覆盖 URL 播放（多源降级专用）。
+ * 直接改已加载轨道的 url 不保证重新加载媒体源，reset 重建更可靠。
+ */
+export async function reloadQueueWithUrl(
+  tracks: Track[],
+  index: number,
+  url: string,
+): Promise<void> {
+  await setupPlayer();
+  if (tracks.length === 0) return;
+  const mapped = tracks.map(mapTrack);
+  mapped[index] = { ...mapped[index], url };
+  await TrackPlayer.reset();
+  await TrackPlayer.add(mapped);
+  await TrackPlayer.skip(Math.max(0, index));
+  await TrackPlayer.play();
+}
+
 export async function toggle(): Promise<void> {
   await setupPlayer();
   const { State } = module();
@@ -127,5 +146,8 @@ export function nextSourceFor(trackId: string, srcs: string[]): string | null {
   const next = current + 1;
   if (next >= srcs.length) return null;
   srcIndexMap.set(trackId, next);
-  return resolveAudioUrl(srcs[next]);
+  const url = resolveAudioUrl(srcs[next]);
+  // 无站点 base 时本地路径无法解析成可播放 URL → 直接判失败，避免空转一次错误
+  if (url.startsWith("/")) return null;
+  return url;
 }

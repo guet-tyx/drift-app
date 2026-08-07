@@ -1,8 +1,10 @@
 import TrackPlayer from "react-native-track-player";
 
 import { TRACKS } from "@/data/tracks";
+import { shuffle } from "@/lib/random";
 import { usePlayerStore } from "@/stores/player";
-import { nextSourceFor } from "./player";
+import { mapTrack } from "./track-mapper";
+import { nextSourceFor, reloadQueueWithUrl } from "./player";
 
 /**
  * RNTP 播放服务（注册于根布局；在独立后台线程运行，禁止 import React）
@@ -38,9 +40,19 @@ export async function PlaybackService() {
 
   /* ---------- 播放状态回写 ---------- */
   TrackPlayer.addEventListener(Event.PlaybackState, (e) => {
-    usePlayerStore.setState({
-      isPlaying: e.state === State.Playing || e.state === State.Buffering,
-    });
+    // Buffering 不改写 isPlaying：避免弱网下播放键显示「播放中」而实际未发声；
+    // Playing 置 true、终态置 false，中间态交由 UI 乐观更新保持
+    if (e.state === State.Playing) {
+      usePlayerStore.setState({ isPlaying: true });
+    } else if (
+      e.state === State.Paused ||
+      e.state === State.Stopped ||
+      e.state === State.Ended ||
+      e.state === State.None ||
+      e.state === State.Error
+    ) {
+      usePlayerStore.setState({ isPlaying: false });
+    }
   });
 
   TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, (e) => {
@@ -58,26 +70,45 @@ export async function PlaybackService() {
     usePlayerStore.getState().setProgress(e.position, e.duration);
   });
 
-  TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => {
+  TrackPlayer.addEventListener(Event.PlaybackQueueEnded, async () => {
+    const s = usePlayerStore.getState();
+    // 随机模式（RepeatMode.Off）队列自然播完 → 打乱重排续播，不停止
+    if (s.playMode === "shuffle" && s.tracks.length > 0) {
+      const reshuffled = shuffle(s.tracks);
+      usePlayerStore.setState({ tracks: reshuffled, currentIndex: 0, isPlaying: true });
+      try {
+        await TrackPlayer.reset();
+        await TrackPlayer.add(reshuffled.map(mapTrack));
+        await TrackPlayer.play();
+      } catch (error) {
+        console.warn("[playback-service] 随机模式重排续播失败", error);
+        usePlayerStore.setState({ isPlaying: false });
+      }
+      return;
+    }
     usePlayerStore.setState({ isPlaying: false });
   });
 
   /* ---------- 多源降级 ---------- */
   TrackPlayer.addEventListener(Event.PlaybackError, async () => {
-    const active = await TrackPlayer.getActiveTrack();
-    if (!active) return;
-    const track = TRACKS.find((t) => t.id === active.id);
-    if (track && track.src.length > 1) {
-      const nextUrl = nextSourceFor(track.id, track.src);
-      if (nextUrl) {
-        await TrackPlayer.updateMetadataForTrack(active.id, {
-          url: nextUrl,
-        } as Parameters<typeof TrackPlayer.updateMetadataForTrack>[1]);
-        await TrackPlayer.play();
+    try {
+      const active = await TrackPlayer.getActiveTrack();
+      if (!active) return;
+      const state = usePlayerStore.getState();
+      const index = state.tracks.findIndex((t) => t.id === active.id);
+      const track = index >= 0 ? state.tracks[index] : TRACKS.find((t) => t.id === active.id);
+      const nextUrl = track ? nextSourceFor(track.id, track.src) : null;
+      if (nextUrl == null) {
+        usePlayerStore.getState().setFailed(true);
+        await TrackPlayer.skipToNext();
         return;
       }
+      // 以重置重建队列的方式切换源（updateMetadataForTrack 改 url 不保证重载媒体源）
+      await reloadQueueWithUrl(state.tracks, Math.max(0, index), nextUrl);
+    } catch (error) {
+      console.warn("[playback] 多源降级失败", error);
+      usePlayerStore.getState().setFailed(true);
+      await TrackPlayer.skipToNext();
     }
-    usePlayerStore.getState().setFailed(true);
-    await TrackPlayer.skipToNext();
   });
 }

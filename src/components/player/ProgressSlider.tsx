@@ -9,6 +9,10 @@ import Animated, {
 
 import { colors, glow, radius } from "@/theme";
 
+// reanimated 的 useSharedValue 返回的是可变共享值（设计上即就地更新），
+// react-hooks/immutability 按普通 ref 规则误判手势/布局回调内的赋值，整体免除
+/* eslint-disable react-hooks/immutability */
+
 type Props = {
   /** 当前进度 0-100 */
   progress: number;

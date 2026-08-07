@@ -5,7 +5,7 @@ import { FM_POOL_SIZE } from "@/data/channels";
 import { recommendBatch, type FmState } from "@/lib/recommend/fmEngine";
 import type { Track } from "@/types/music";
 import * as audio from "@/lib/audio/player";
-import { getJson, setJson, storage } from "@/lib/storage";
+import { getJson, setJson } from "@/lib/storage";
 
 /** 播放模式：顺序循环（默认）/ 单曲循环 / 随机播放 */
 export type PlayMode = "order" | "loop" | "shuffle";
@@ -71,9 +71,13 @@ interface PlayerState {
   failed: boolean;
   /** RNTP 是否就绪 */
   ready: boolean;
+  /** RNTP 初始化失败原因（null=正常；UI 据此显示重试入口） */
+  initError: string | null;
 
   /** 初始化 RNTP + 恢复音量/模式（根布局调用一次） */
   init: () => Promise<void>;
+  /** 初始化失败后的重试入口 */
+  retryInit: () => Promise<void>;
   /** 替换队列并从第 0 首播放 */
   playQueue: (tracks: Track[], source: PlaySource) => void;
   /** 替换队列并从指定下标播放 */
@@ -117,6 +121,11 @@ function randomIndex(length: number, current: number): number {
   return idx;
 }
 
+/** 音频调用兜底：失败仅告警，避免 unhandled rejection 中断运行 */
+function guard(promise: Promise<void>): void {
+  promise.catch((e) => console.warn("[audio]", e));
+}
+
 /** 基于当前 FM 状态生成一批推荐（切频道 / next 末尾追加 / fmAppend 共用） */
 function buildFmBatch(state: {
   fmPlayedIds: string[];
@@ -140,6 +149,7 @@ export function buildFmQueue(): Track[] {
   const s = usePlayerStore.getState();
   const { tracks, next } = buildFmBatch(s);
   usePlayerStore.setState({ fmRecommendedIds: next.recommendedIds });
+  persistFmState();
   return tracks;
 }
 
@@ -163,12 +173,24 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
   progress: 0,
   failed: false,
   ready: false,
+  initError: null,
 
   init: async () => {
-    await audio.setupPlayer();
-    await audio.setVolume(get().muted ? 0 : get().volume);
-    await audio.setRepeatMode(get().playMode);
-    set({ ready: true });
+    try {
+      await audio.setupPlayer();
+      await audio.setVolume(get().muted ? 0 : get().volume);
+      await audio.setRepeatMode(get().playMode);
+      set({ ready: true, initError: null });
+    } catch (error) {
+      // 初始化失败不崩溃：记录原因，UI 显示重试入口
+      console.warn("[player] RNTP 初始化失败", error);
+      set({ ready: false, initError: error instanceof Error ? error.message : String(error) });
+    }
+  },
+
+  retryInit: async () => {
+    set({ initError: null });
+    await get().init();
   },
 
   playQueue: (tracks, source) => {
@@ -181,10 +203,11 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
       playMode: "order",
       failed: false,
     });
-    void audio.loadQueue(tracks, 0);
+    guard(audio.loadQueue(tracks, 0));
   },
 
   playQueueAt: (tracks, source, index) => {
+    if (tracks.length === 0) return;
     const i = ((index % tracks.length) + tracks.length) % tracks.length;
     set({
       tracks,
@@ -195,7 +218,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
       playMode: "order",
       failed: false,
     });
-    void audio.loadQueue(tracks, i);
+    guard(audio.loadQueue(tracks, i));
   },
 
   playIndex: (index) => {
@@ -203,7 +226,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
     if (tracks.length === 0) return;
     const i = ((index % tracks.length) + tracks.length) % tracks.length;
     set({ currentIndex: i, isPlaying: true });
-    void audio.skipTo(i);
+    guard(audio.skipTo(i));
   },
 
   switchChannel: (channelId, tracks) => {
@@ -216,13 +239,13 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
       playMode: "order",
       failed: false,
     });
-    void audio.loadQueue(tracks, 0);
+    guard(audio.loadQueue(tracks, 0));
   },
 
   toggle: () => {
     // 乐观更新保证 UI 即时；playback-service 的 PlaybackState 事件校正
     set((s) => ({ isPlaying: !s.isPlaying }));
-    void audio.toggle();
+    guard(audio.toggle());
   },
 
   next: () => {
@@ -232,13 +255,18 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
 
     // 私人 FM 播到队列末尾 → 追加一批推荐（不绕回），已听曲目计入引擎
     if (s.channelId === "ch-fm" && s.currentIndex >= length - 1) {
-      const appended = buildFmBatch(get());
-      // 曲库全部推荐过 → 停留末尾，避免越界
+      let appended = buildFmBatch(get());
+      // 曲库全部推荐过（空批次）→ 清空已推荐重新洗牌，避免 FM 一轮耗尽后永久哑火
+      if (appended.tracks.length === 0) {
+        appended = buildFmBatch({ ...get(), fmRecommendedIds: [] });
+      }
+      // 重洗后仍为空（曲库为空，理论不可达）→ 停止兜底，避免越界
       if (appended.tracks.length === 0) {
         set({
           fmPlayedIds: [...s.fmPlayedIds, s.tracks[s.currentIndex].id],
           isPlaying: false,
         });
+        persistFmState();
         return;
       }
       const nextTracks = [...s.tracks, ...appended.tracks];
@@ -250,8 +278,9 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
         currentIndex: nextIndex,
         isPlaying: true,
       });
+      persistFmState();
       // RNTP 队列需重建（追加了新曲目）
-      void audio.loadQueue(nextTracks, nextIndex);
+      guard(audio.loadQueue(nextTracks, nextIndex));
       return;
     }
 
@@ -260,7 +289,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
         ? randomIndex(length, s.currentIndex)
         : (s.currentIndex + 1) % length;
     set({ currentIndex: idx, isPlaying: true });
-    void audio.skipTo(idx);
+    guard(audio.skipTo(idx));
   },
 
   prev: () => {
@@ -268,7 +297,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
     if (tracks.length === 0) return;
     const idx = (currentIndex - 1 + tracks.length) % tracks.length;
     set({ currentIndex: idx, isPlaying: true });
-    void audio.skipTo(idx);
+    guard(audio.skipTo(idx));
   },
 
   seekTo: (seconds) => {
@@ -276,29 +305,29 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
       currentTime: seconds,
       progress: s.duration > 0 ? (seconds / s.duration) * 100 : 0,
     }));
-    void audio.seekTo(seconds);
+    guard(audio.seekTo(seconds));
   },
 
   setVolume: (volume) => {
     const v = Math.min(1, Math.max(0, volume));
     set({ volume: v });
-    storage.set(K.volume, v);
-    void audio.setVolume(get().muted ? 0 : v);
+    setJson(K.volume, v);
+    guard(audio.setVolume(get().muted ? 0 : v));
   },
 
   toggleMute: () => {
     const muted = !get().muted;
     set({ muted });
-    storage.set(K.muted, muted);
-    void audio.setVolume(muted ? 0 : get().volume);
+    setJson(K.muted, muted);
+    guard(audio.setVolume(muted ? 0 : get().volume));
   },
 
   cyclePlayMode: () => {
     const nextMode =
       get().playMode === "order" ? "loop" : get().playMode === "loop" ? "shuffle" : "order";
     set({ playMode: nextMode });
-    storage.set(K.playMode, nextMode);
-    void audio.setRepeatMode(nextMode);
+    setJson(K.playMode, nextMode);
+    guard(audio.setRepeatMode(nextMode));
   },
 
   toggleLike: (id) => {

@@ -16,6 +16,7 @@ expo-env.d.ts
 *.p8
 *.p12
 *.key
+*.keystore
 *.mobileprovision
 
 # Metro
@@ -43,6 +44,9 @@ yarn-error.*
 # IDE
 .idea/
 .vscode/
+
+# 会话/工具目录
+.zcode/
 
 # 本地 GUI 测试截图（模拟器截图，不入库）
 gui-test-screenshots/

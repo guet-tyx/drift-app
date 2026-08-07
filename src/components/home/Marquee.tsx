@@ -6,6 +6,9 @@ import { colors, font } from "@/theme";
 
 /** 公告跑马灯（对应网站 MarqueeSection）：双组轨道无缝循环 */
 export function Marquee() {
+  // RN Animated.Value 需要在渲染期创建实例再交给 effect 使用；
+  // react-hooks/refs 视 useRef(init).current 为渲染期读 ref，属既有 RN 惯用法，注释豁免
+  // eslint-disable-next-line react-hooks/refs
   const translateX = useRef(new Animated.Value(0)).current;
   const [halfWidth, setHalfWidth] = useState(0);
 

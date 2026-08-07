@@ -51,7 +51,8 @@ scripts/                  # 数据同步 / smoke 检查 / 依赖补丁
 
 ```bash
 # 1. 安装依赖（postinstall 会自动应用本地依赖补丁）
-npm install
+npm install --legacy-peer-deps
+#   注：react/react-dom 存在 pre-existing peer 冲突（见「已知风险」），安装需该参数
 
 # 2. 启动 Metro
 npm start
@@ -70,7 +71,30 @@ npm run web              # Web 预览
 npm run sync:data        # 从网站仓库同步静态数据（曲库/歌单/频道/角色）
 npm run check:data       # 数据完整性 smoke 检查
 npm run typecheck        # TypeScript 类型检查
+npm run lint             # ESLint（eslint-config-expo，零告警门禁）
+npm run test             # jest-expo 单测（fmEngine/random/数据一致性）
+npm run check            # 门禁：typecheck + test
 ```
+
+## 🔌 音频源与部署
+
+音频 URL 分两层解析（`src/lib/config.ts` + `src/lib/audio/track-mapper.ts`）：
+
+- **dev（`__DEV__`）**：走局域网 dev server，默认 `http://10.0.122.184:3000`；本地 `/music|/audio` 路径优先。真机换 IP 时用 `.env` / `.env.local` 的 `EXPO_PUBLIC_DEV_SITE_BASE` 覆盖，不用改代码。
+- **release**：读 `EXPO_PUBLIC_SITE_BASE`（⚠️ 必须 https——Android release 包在 API 9+ 默认拦截明文 HTTP；未配置则 `SITE_BASE` 为空，源选择自动跳过本地路径、直接使用 `tracks.ts` 里的远程完整 URL（CDN / SoundHelix 直链），release 包开箱即可通过 https 播放）。
+
+配置项与 release 签名见 `.env.example`。
+
+### release 签名
+
+`/android` 由 `expo prebuild` 生成且不入库，因此 release 签名固化在 config plugin `plugins/with-release-signing.js`：prebuild 时从 `DRIFT_RELEASE_*` 环境变量读取证书路径/口令，注入 `android/app/build.gradle` 的 release signingConfig（不再用 debug.keystore）。仓库根目录已有 dev 专用 `release.keystore`（gitignored，口令 `drift-release`，见插件默认值）。**上架前必须替换为正式证书并重跑 `npx expo prebuild`。**
+
+## ⚠️ 已知风险
+
+| 项 | 结论 |
+|---|---|
+| **react-native-track-player = 5.0.0-alpha0**（精确锁定） | 音频核心链路压在 alpha + 3 个 postinstall 字符串补丁上。v5 是当前唯一适配 RN 0.86 新架构（TurboModule）的版本线；v4 稳定版为旧架构，回退需重写 API 与补丁且兼容性存疑，**不降级**。已去掉 `^` 防意外升级，升级前需同步核对 3 个补丁脚本与 MusicModule.kt 的匹配。 |
+| **react 19.2.3 / react-dom 19.2.8 冲突** | pre-existing peer 冲突（react-dom 要求 react@^19.2.8），安装须用 `npm install --legacy-peer-deps`。 |
 
 ## 🗺 路线图
 

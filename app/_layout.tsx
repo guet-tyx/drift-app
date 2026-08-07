@@ -5,7 +5,9 @@ import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import TrackPlayer from "react-native-track-player";
 
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { StarSeaBg, STAR_SEA_BG_COLOR } from "@/components/shared/StarSeaBg";
+import { useSleepTimer } from "@/hooks/useSleepTimer";
 import { PlaybackService } from "@/lib/audio/playback-service";
 import { usePlayerStore } from "@/stores/player";
 
@@ -16,29 +18,34 @@ TrackPlayer.registerPlaybackService(() => PlaybackService);
 export default function RootLayout() {
   const init = usePlayerStore((s) => s.init);
 
+  // 定时关闭常驻根布局：倒计时 timer 不随全屏播放器（Modal）卸载销毁
+  useSleepTimer();
+
   useEffect(() => {
     void init();
   }, [init]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <View style={{ flex: 1, backgroundColor: STAR_SEA_BG_COLOR }}>
-        <StarSeaBg />
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: "transparent" },
-            animation: "fade",
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="player"
-            options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
-          />
-        </Stack>
-      </View>
+      <ErrorBoundary>
+        <View style={{ flex: 1, backgroundColor: STAR_SEA_BG_COLOR }}>
+          <StarSeaBg />
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: "transparent" },
+              animation: "fade",
+            }}
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="player"
+              options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+            />
+          </Stack>
+        </View>
+      </ErrorBoundary>
     </GestureHandlerRootView>
   );
 }

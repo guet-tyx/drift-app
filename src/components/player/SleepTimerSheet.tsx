@@ -14,8 +14,8 @@ export function SleepTimerSheet({ visible, onClose }: { visible: boolean; onClos
   const clearSleepTimer = usePlayerStore((s) => s.clearSleepTimer);
   const [custom, setCustom] = useState("");
 
-  // 倒计时显示
-  const [now, setNow] = useState(Date.now());
+  // 倒计时显示：now 初始为 0，剩余时长由 sleepDeadline - now 得出，定时器每秒刷新（渲染期保持纯函数）
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (!visible || sleepMode !== "after" || sleepDeadline == null) return;
     const t = setInterval(() => setNow(Date.now()), 1000);

@@ -11,6 +11,16 @@ export interface PickOptions<T> {
   exclude?: readonly string[];
 }
 
+/** Fisher–Yates 洗牌：返回打乱后的新数组（原数组不变） */
+export function shuffle<T>(items: readonly T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 /**
  * 从候选数组随机取一条。
  * - 空数组 → null；

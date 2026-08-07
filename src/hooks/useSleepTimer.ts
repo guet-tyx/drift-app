@@ -19,12 +19,12 @@ export function useSleepTimer() {
     if (sleepMode !== "after" || sleepDeadline == null) return;
     const delay = sleepDeadline - Date.now();
     if (delay <= 0) {
-      void audio.pause();
+      audio.pause().catch((e) => console.warn("[audio]", e));
       clearSleepTimer();
       return;
     }
     const timer = setTimeout(() => {
-      void audio.pause();
+      audio.pause().catch((e) => console.warn("[audio]", e));
       clearSleepTimer();
     }, delay);
     return () => clearTimeout(timer);
@@ -39,7 +39,7 @@ export function useSleepTimer() {
         usePlayerStore.getState().sleepDeadline != null &&
         Date.now() >= usePlayerStore.getState().sleepDeadline!
       ) {
-        void audio.pause();
+        audio.pause().catch((e) => console.warn("[audio]", e));
         usePlayerStore.getState().clearSleepTimer();
       }
     });

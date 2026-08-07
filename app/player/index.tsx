@@ -8,7 +8,6 @@ import { ChannelTabs } from "@/components/player/ChannelTabs";
 import { ProgramList } from "@/components/player/ProgramList";
 import { ProgressSlider } from "@/components/player/ProgressSlider";
 import { SleepTimerSheet } from "@/components/player/SleepTimerSheet";
-import { useSleepTimer } from "@/hooks/useSleepTimer";
 import { imageSource } from "@/lib/image-map";
 import { usePlayerStore, type PlayMode } from "@/stores/player";
 import { colors, font, glow, radius, spacing } from "@/theme";
@@ -42,8 +41,6 @@ export default function PlayerScreen() {
   const { toggle, next, prev, seekTo, cyclePlayMode, toggleLike, toggleMute, setVolume } =
     usePlayerStore.getState();
   const [sleepSheetVisible, setSleepSheetVisible] = useState(false);
-
-  useSleepTimer();
 
   if (!track) return null;
 
