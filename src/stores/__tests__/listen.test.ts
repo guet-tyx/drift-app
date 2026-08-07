@@ -29,6 +29,7 @@ const listen = require("@/stores/listen") as {
       trackCounts: Record<string, number>;
       listenByDay: Record<string, number>;
       streak: number;
+      maxListenStreak: number;
       noteListen: (id: string) => void;
       resetStreak: () => void;
     };
@@ -36,6 +37,7 @@ const listen = require("@/stores/listen") as {
       trackCounts?: Record<string, number>;
       listenByDay?: Record<string, number>;
       streak?: number;
+      maxListenStreak?: number;
     }) => void;
   };
 };
@@ -45,7 +47,12 @@ const s = () => listen.useListenStore.getState();
 beforeEach(() => {
   mmkv().__memoryMap.clear();
   time.localDate.mockReturnValue("2026-08-07");
-  listen.useListenStore.setState({ trackCounts: {}, listenByDay: {}, streak: 0 });
+  listen.useListenStore.setState({
+    trackCounts: {},
+    listenByDay: {},
+    streak: 0,
+    maxListenStreak: 0,
+  });
 });
 
 describe("noteListen 三计数", () => {
@@ -91,14 +98,22 @@ describe("持久化（MMKV）", () => {
     s().noteListen("t02");
     s().resetStreak();
 
-    const stored = storage.getJson<{ trackCounts: Record<string, number>; listenByDay: Record<string, number>; streak: number }>(
-      "drift_listen_stats",
-      { trackCounts: {}, listenByDay: {}, streak: 0 },
-    );
+    const stored = storage.getJson<{
+      trackCounts: Record<string, number>;
+      listenByDay: Record<string, number>;
+      streak: number;
+      maxListenStreak: number;
+    }>("drift_listen_stats", {
+      trackCounts: {},
+      listenByDay: {},
+      streak: 0,
+      maxListenStreak: 0,
+    });
     expect(stored).toEqual({
       trackCounts: { t01: 1, t02: 1 },
       listenByDay: { "2026-08-07": 2 },
       streak: 0,
+      maxListenStreak: 2, // 连续到 2 后 reset
     });
 
     // 模拟冷启动恢复：把读回的统计灌回 state

@@ -39,7 +39,7 @@ const FILES = [
   ["src/data/greetings.ts", "src/data/greetings.ts"],
   ["src/data/marquee.ts", "src/data/marquee.ts"],
   // 纯逻辑（无浏览器依赖）
-  ["src/lib/random.ts", "src/lib/random.ts"],
+  // 注：random.ts 不在白名单——App 端是其超集（含 shuffle），同步会被网站版覆盖丢失
   ["src/lib/recommend/fmEngine.ts", "src/lib/recommend/fmEngine.ts"],
 ];
 
@@ -77,6 +77,20 @@ const IMAGE_DIRS = [
     webDir: "public/images",
     assetsDir: "assets/characters",
     include: (f) => CHARACTER_FILES.has(f),
+    webPathOf: (f) => `/images/${f}`,
+  },
+  {
+    // 纸船皮肤场景插画（moon 图源缺失，App 端文字降级）
+    webDir: "public/images",
+    assetsDir: "assets/skins",
+    include: (f) => /^boat-(paper|crane|star)\.png$/.test(f),
+    webPathOf: (f) => `/images/${f}`,
+  },
+  {
+    // 徽章插画（streak-7/30 图源缺失，App 端文字降级）
+    webDir: "public/images",
+    assetsDir: "assets/badges",
+    include: (f) => /^badge-(first-launch|first-reply|pick-10|listen-3)\.png$/.test(f),
     webPathOf: (f) => `/images/${f}`,
   },
   {

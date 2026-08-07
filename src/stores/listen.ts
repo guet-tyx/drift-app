@@ -18,6 +18,8 @@ interface ListenStats {
   listenByDay: Record<string, number>;
   /** 连续切歌计数（暂停时清零） */
   streak: number;
+  /** 历史最高连续切歌数（徽章 listen-3 判定源） */
+  maxListenStreak: number;
 }
 
 interface ListenStore extends ListenStats {
@@ -27,7 +29,12 @@ interface ListenStore extends ListenStats {
   resetStreak: () => void;
 }
 
-const DEFAULT_STATS: ListenStats = { trackCounts: {}, listenByDay: {}, streak: 0 };
+const DEFAULT_STATS: ListenStats = {
+  trackCounts: {},
+  listenByDay: {},
+  streak: 0,
+  maxListenStreak: 0,
+};
 
 export const useListenStore = create<ListenStore>()((set, get) => ({
   ...({ ...DEFAULT_STATS, ...getJson<ListenStats>(LISTEN_KEY, DEFAULT_STATS) }),
@@ -41,6 +48,7 @@ export const useListenStore = create<ListenStore>()((set, get) => ({
       trackCounts: { ...s.trackCounts, [trackId]: (s.trackCounts[trackId] ?? 0) + 1 },
       listenByDay: { ...s.listenByDay, [today]: todayStartCount + 1 },
       streak: s.streak + 1,
+      maxListenStreak: Math.max(s.maxListenStreak, s.streak + 1),
     });
   },
 
@@ -57,11 +65,17 @@ useListenStore.subscribe((s) => {
     trackCounts: s.trackCounts,
     listenByDay: s.listenByDay,
     streak: s.streak,
+    maxListenStreak: s.maxListenStreak,
   });
 });
 
 /** 测试/日志辅助：返回当前计数快照 */
 export function listenStatsOf(): ListenStats {
   const s = useListenStore.getState();
-  return { trackCounts: s.trackCounts, listenByDay: s.listenByDay, streak: s.streak };
+  return {
+    trackCounts: s.trackCounts,
+    listenByDay: s.listenByDay,
+    streak: s.streak,
+    maxListenStreak: s.maxListenStreak,
+  };
 }
