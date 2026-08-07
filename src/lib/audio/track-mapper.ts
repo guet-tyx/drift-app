@@ -2,7 +2,7 @@ import { Asset } from "expo-asset";
 
 import type { Track } from "@/types/music";
 import { imageSource } from "@/lib/image-map";
-import { hasLocalAudioBase, resolveAudioUrl } from "@/lib/config";
+import { hasLocalAudioBase, localAudioBaseOk, resolveAudioUrl } from "@/lib/config";
 
 /** RNTP Track 形状（react-native-track-player 的 Track 类型） */
 export interface RntpTrack {
@@ -22,7 +22,7 @@ export interface RntpTrack {
  * 返回选中源在 src[] 中的下标（供降级起点记录）。
  */
 export function pickSourceIndex(track: Track): number {
-  if (hasLocalAudioBase()) {
+  if (hasLocalAudioBase() && localAudioBaseOk()) {
     const localIdx = track.src.findIndex((s) => s.startsWith("/"));
     if (localIdx >= 0) return localIdx;
   }

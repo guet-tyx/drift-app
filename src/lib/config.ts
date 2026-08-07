@@ -22,3 +22,59 @@ export function resolveAudioUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   return SITE_BASE ? `${SITE_BASE}${path}` : path;
 }
+
+/* ---------- 本地音频站点可达性探测 ---------- */
+
+let localBaseProbe: boolean | null = null;
+let probing: Promise<boolean> | null = null;
+
+/**
+ * 用 XHR（timeout 在网络层强制执行，RN fetch 的 AbortController 对挂起连接可能不中断）
+ * 探测本地音频站点是否可达，结果缓存到会话。
+ * dev 联调时若网站 dev server 未开，每首歌先打本地源会浪费 10s+ 网络超时；
+ * 探测不可达后 pickSourceIndex 会直接改用 CDN/远程源，切歌/起播不再卡顿。
+ */
+function probeOnce(timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      try {
+        xhr.abort();
+      } catch {
+        // 忽略 abort 异常
+      }
+      resolve(ok);
+    };
+    xhr.timeout = timeoutMs;
+    xhr.ontimeout = () => finish(false);
+    xhr.onerror = () => finish(false);
+    xhr.onreadystatechange = () => {
+      if (xhr.readyState >= 2) {
+        // HEADERS_RECEIVED：拿到状态码即判定可达
+        finish(xhr.status >= 200 && xhr.status < 300);
+      }
+    };
+    xhr.open("GET", `${SITE_BASE}/audio/zen.mp3`);
+    xhr.send();
+  });
+}
+
+export function probeLocalAudioBase(timeoutMs = 1500): Promise<boolean> {
+  if (localBaseProbe != null) return Promise.resolve(localBaseProbe);
+  if (probing) return probing;
+  probing = probeOnce(timeoutMs).then((ok) => {
+    localBaseProbe = ok;
+    probing = null;
+    if (__DEV__) console.log("[audio] 本地音频站点探测:", ok ? "可达" : "不可达（走 CDN/远程源）");
+    return ok;
+  });
+  return probing;
+}
+
+/** 本地站点是否可用（未探测前视为可用，保持原有本地优先行为） */
+export function localAudioBaseOk(): boolean {
+  return localBaseProbe !== false;
+}

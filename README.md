@@ -83,6 +83,12 @@ npm run check            # 门禁：typecheck + test
 - **dev（`__DEV__`）**：走局域网 dev server，默认 `http://10.0.122.184:3000`；本地 `/music|/audio` 路径优先。真机换 IP 时用 `.env` / `.env.local` 的 `EXPO_PUBLIC_DEV_SITE_BASE` 覆盖，不用改代码。
 - **release**：读 `EXPO_PUBLIC_SITE_BASE`（⚠️ 必须 https——Android release 包在 API 9+ 默认拦截明文 HTTP；未配置则 `SITE_BASE` 为空，源选择自动跳过本地路径、直接使用 `tracks.ts` 里的远程完整 URL（CDN / SoundHelix 直链），release 包开箱即可通过 https 播放）。
 
+> 💡 **dev 无网站服务器时的本地音频**：App 启动会探测 `SITE_BASE` 是否可达；不可达则自动改走 CDN/远程源，不再每首等网络超时（见 `src/lib/config.ts`）。想让本地源（`/audio|/music`）直出且内容正确，直接起一个静态文件服务即可：
+> ```
+> cd D:\agent开发\前端demo\二次元音乐网站\public && python -m http.server 3000 --bind 0.0.0.0
+> ```
+> 音频走局域网 IP（10.0.122.184:3000）不依赖模拟器 DNS；比自行连 Next.js dev server 更稳。
+
 配置项与 release 签名见 `.env.example`。
 
 ### release 签名
