@@ -35,6 +35,8 @@ const FILES = [
   ["src/data/channels.ts", "src/data/channels.ts"],
   ["src/data/character.ts", "src/data/character.ts"],
   ["src/data/shio-lines.ts", "src/data/shio-lines.ts"],
+  ["src/data/host-lines.ts", "src/data/host-lines.ts"],
+  ["src/data/greetings.ts", "src/data/greetings.ts"],
   ["src/data/marquee.ts", "src/data/marquee.ts"],
   // 纯逻辑（无浏览器依赖）
   ["src/lib/random.ts", "src/lib/random.ts"],

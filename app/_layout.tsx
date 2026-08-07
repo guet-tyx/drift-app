@@ -7,6 +7,7 @@ import TrackPlayer from "react-native-track-player";
 
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { StarSeaBg, STAR_SEA_BG_COLOR } from "@/components/shared/StarSeaBg";
+import { HostBubble } from "@/components/player/HostBubble";
 import { useSleepTimer } from "@/hooks/useSleepTimer";
 import { PlaybackService } from "@/lib/audio/playback-service";
 import { usePlayerStore } from "@/stores/player";
@@ -44,6 +45,8 @@ export default function RootLayout() {
               options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
             />
           </Stack>
+          {/* 主持人台词气泡：常驻根布局（不挂在播放器 Modal 内，避免收起后计时失效） */}
+          <HostBubble />
         </View>
       </ErrorBoundary>
     </GestureHandlerRootView>

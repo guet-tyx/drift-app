@@ -37,8 +37,9 @@ export default function PlayerScreen() {
   const playMode = usePlayerStore((s) => s.playMode);
   const failed = usePlayerStore((s) => s.failed);
   const sleepMode = usePlayerStore((s) => s.sleepMode);
+  const hostBubbleOn = usePlayerStore((s) => s.hostBubbleOn);
   const liked = usePlayerStore((s) => (track ? s.likedIds.includes(track.id) : false));
-  const { toggle, next, prev, seekTo, cyclePlayMode, toggleLike, toggleMute, setVolume } =
+  const { toggle, next, prev, seekTo, cyclePlayMode, toggleLike, toggleMute, setVolume, toggleHostBubble } =
     usePlayerStore.getState();
   const [sleepSheetVisible, setSleepSheetVisible] = useState(false);
 
@@ -52,9 +53,14 @@ export default function PlayerScreen() {
           <Text style={styles.closeText}>⌄</Text>
         </Pressable>
         <Text style={styles.topbarTitle}>星海电台</Text>
-        <Pressable onPress={() => setSleepSheetVisible(true)} hitSlop={8} style={styles.sleepBtn}>
-          <Text style={[styles.sleepText, sleepMode != null && styles.sleepTextActive]}>定时</Text>
-        </Pressable>
+        <View style={styles.topRight}>
+          <Pressable onPress={toggleHostBubble} hitSlop={8} style={styles.sleepBtn}>
+            <Text style={[styles.sleepText, hostBubbleOn && styles.sleepTextActive]}>💬</Text>
+          </Pressable>
+          <Pressable onPress={() => setSleepSheetVisible(true)} hitSlop={8} style={styles.sleepBtn}>
+            <Text style={[styles.sleepText, sleepMode != null && styles.sleepTextActive]}>定时</Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* 频道切换 */}
@@ -142,6 +148,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: spacing.md,
+  },
+  topRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   closeBtn: {
     width: 44,
