@@ -373,8 +373,8 @@ zustand, @supabase/supabase-js（二期）
 
 | 模块 | 关键依赖 | 说明 |
 |---|---|---|
-| AI 角色聊天 | 网站 LLM 代理 | ✅ 核心对话 + D2 已完成：App 直连 `/api/chat`（`stream:false` 非流式）+ 打字机动效；表情包收发（贴纸拆分为独立消息）、Markdown + `[music:]`/`[playlist:]` 推荐卡、`/api/chat/summarize` 长对话摘要与关键记忆注入、本地回复池降级（`src/stores/chat.ts` + `src/lib/chat/*` + `app/chat/[roleId].tsx`）；TTS / 情绪 / 主动反问 / 社区上下文待二期 |
-| TTS 语音 | 网站 tts 代理 + expo-audio 播放 | 主持人台词朗读 |
+| AI 角色聊天 | 网站 LLM 代理 | ✅ 核心对话 + D2/D3 已完成：App 直连 `/api/chat`（`stream:false` 非流式）+ 打字机动效；表情包收发（贴纸拆分为独立消息）、Markdown + `[music:]`/`[playlist:]` 推荐卡、`/api/chat/summarize` 长对话摘要与关键记忆注入、`/api/chat/tts` TTS 角色音色朗读（`src/stores/tts.ts`，expo-audio 单实例 + LRU 缓存 + 音乐降混，本地回复池降级（`src/stores/chat.ts` + `src/lib/chat/*` + `app/chat/[roleId].tsx`）；情绪 / 主动反问 / 社区上下文待二期 |
+| TTS 语音 | 网站 tts 代理 + expo-audio 播放 | ✅ 已完成（D3）：主持人台词播报（`useHostTrigger` + 播放器「语音」开关，hostVoiceOn 持久化）+ 聊天 AI 回复朗读（气泡朗读按钮/长按菜单）；直连 `/api/chat/tts`（MiMo 角色音色），无 key 静默降级 |
 | 漂流瓶 | Supabase RPC + `react-native-view-shot` 分享图 | 投/拾/回信/星海来讯全流程 |
 | 船员证 + 周报 | Supabase RPC 直连 | 羁绊/徽章/皮肤；canvas 分享图改为 view-shot 截图 |
 | 同船弹幕/共听 | Supabase Realtime | broadcast + presence |

@@ -21,6 +21,7 @@ import { plainTextOf } from "@/lib/chat/markdown";
 import { personaOf } from "@/data/chat-personas";
 import { stickerOf, stickersOfRole } from "@/data/stickers";
 import { useChatStore } from "@/stores/chat";
+import { useTtsStore } from "@/stores/tts";
 import type { ChatMessage } from "@/types/chat";
 import { colors, font, radius, spacing } from "@/theme";
 
@@ -61,8 +62,16 @@ export default function ChatScreen() {
   const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
+  // D3：TTS 可用性探测（惰性一次；MiMo 未配 key 时隐藏朗读入口）
+  const ttsAvailable = useTtsStore((s) => s.available);
+  const ttsLoadingKey = useTtsStore((s) => s.loadingKey);
+  const ttsPlayingKey = useTtsStore((s) => s.playingKey);
+  const ttsErrorKey = useTtsStore((s) => s.errorKey);
+  const speak = useTtsStore((s) => s.speak);
+
   useEffect(() => {
     restore(roleId);
+    if (useTtsStore.getState().available === null) void useTtsStore.getState().probe();
   }, [roleId, restore]);
 
   useEffect(() => () => {
@@ -108,16 +117,24 @@ export default function ChatScreen() {
     showBanner({ text: ok ? "信号恢复了，继续聊吧。" : "星海还是没通，先用本地台词陪你。" });
   };
 
-  /** 长按消息：AI 消息可重试，任意消息可删除（贴纸拆分组整组处理） */
+  /** 长按消息：AI 消息可重试/朗读，任意消息可删除（贴纸拆分组整组处理） */
   const handleMessagePress = (msg: ChatMessage) => {
     if (busy) return;
     const options = [
       ...(msg.role === "assistant" ? [{ text: "重新回答", onPress: () => void retryMessage(roleId, msg.id) }] : []),
+      ...(msg.role === "assistant" && msg.text && ttsAvailable !== false
+        ? [{ text: "朗读", onPress: () => void speak(msg.id, msg.text, roleId) }]
+        : []),
       { text: "删除", onPress: () => deleteMessage(roleId, msg.id) },
       { text: "取消", style: "cancel" as const },
     ];
     const preview = msg.sticker ? stickerOf(msg.sticker)?.name ?? "表情包" : plainTextOf(msg.text);
     Alert.alert("", preview.slice(0, 40) || "…", options);
+  };
+
+  /** D3：朗读 AI 回复（同 key 再点 = 停止，store 内处理） */
+  const handleSpeak = (msg: ChatMessage) => {
+    void speak(msg.id, msg.text, roleId);
   };
 
   /** D2：发送贴纸（表情与文字分开；降级时同样弹横幅） */
@@ -155,17 +172,33 @@ export default function ChatScreen() {
         {!mine && (
           <Image source={imageSource(persona.avatar)} style={styles.msgAvatar} contentFit="cover" />
         )}
-        <Pressable
-          onLongPress={() => handleMessagePress(item)}
-          delayLongPress={350}
-          style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleRole]}
-        >
-          {item.text ? (
-            <MessageMarkdown text={item.text} />
-          ) : (
-            <Text style={styles.bubbleText}>{status !== "idle" ? "…" : ""}</Text>
+        <View style={styles.msgCol}>
+          <Pressable
+            onLongPress={() => handleMessagePress(item)}
+            delayLongPress={350}
+            style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleRole]}
+          >
+            {item.text ? (
+              <MessageMarkdown text={item.text} />
+            ) : (
+              <Text style={styles.bubbleText}>{status !== "idle" ? "…" : ""}</Text>
+            )}
+          </Pressable>
+          {/* D3：AI 文字消息朗读按钮（MiMo 不可用时隐藏；加载/播放/错误三态） */}
+          {!mine && item.text && ttsAvailable !== false && (
+            <Pressable onPress={() => handleSpeak(item)} hitSlop={8} style={styles.speakBtn}>
+              <Text style={styles.speakBtnText}>
+                {ttsPlayingKey === item.id
+                  ? "停止播放"
+                  : ttsLoadingKey === item.id
+                    ? "合成中…"
+                    : ttsErrorKey === item.id
+                      ? "语音不可用"
+                      : "朗读"}
+              </Text>
+            </Pressable>
           )}
-        </Pressable>
+        </View>
       </View>
     );
   };
@@ -330,6 +363,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm },
+  msgCol: { maxWidth: "78%", gap: 2 },
+  speakBtn: { alignSelf: "flex-start", paddingHorizontal: spacing.xs, paddingVertical: 2 },
+  speakBtnText: { color: colors.ink3, fontSize: font.xs },
   msgRowRole: { justifyContent: "flex-start" },
   msgRowMine: { justifyContent: "flex-end" },
   msgAvatar: {
@@ -340,7 +376,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bubble: {
-    maxWidth: "78%",
+    backgroundColor: colors.panel,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,

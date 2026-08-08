@@ -38,8 +38,9 @@ export default function PlayerScreen() {
   const failed = usePlayerStore((s) => s.failed);
   const sleepMode = usePlayerStore((s) => s.sleepMode);
   const hostBubbleOn = usePlayerStore((s) => s.hostBubbleOn);
+  const hostVoiceOn = usePlayerStore((s) => s.hostVoiceOn);
   const liked = usePlayerStore((s) => (track ? s.likedIds.includes(track.id) : false));
-  const { toggle, next, prev, seekTo, cyclePlayMode, toggleLike, toggleMute, setVolume, toggleHostBubble } =
+  const { toggle, next, prev, seekTo, cyclePlayMode, toggleLike, toggleMute, setVolume, toggleHostBubble, toggleHostVoice } =
     usePlayerStore.getState();
   const [sleepSheetVisible, setSleepSheetVisible] = useState(false);
 
@@ -56,6 +57,23 @@ export default function PlayerScreen() {
         <View style={styles.topRight}>
           <Pressable onPress={toggleHostBubble} hitSlop={8} style={styles.sleepBtn}>
             <Text style={[styles.sleepText, hostBubbleOn && styles.sleepTextActive]}>💬</Text>
+          </Pressable>
+          <Pressable
+            onPress={toggleHostVoice}
+            hitSlop={8}
+            style={styles.sleepBtn}
+            // 主持语音依赖气泡开启（同网站语境）；关闭时置灰
+            disabled={!hostBubbleOn}
+          >
+            <Text
+              style={[
+                styles.sleepText,
+                hostVoiceOn && hostBubbleOn && styles.sleepTextActive,
+                !hostBubbleOn && styles.sleepTextDisabled,
+              ]}
+            >
+              语音
+            </Text>
           </Pressable>
           <Pressable onPress={() => setSleepSheetVisible(true)} hitSlop={8} style={styles.sleepBtn}>
             <Text style={[styles.sleepText, sleepMode != null && styles.sleepTextActive]}>定时</Text>
@@ -176,6 +194,9 @@ const styles = StyleSheet.create({
   sleepTextActive: {
     color: "#fff",
     backgroundColor: colors.pink,
+  },
+  sleepTextDisabled: {
+    opacity: 0.35,
   },
   closeText: {
     color: colors.ink2,

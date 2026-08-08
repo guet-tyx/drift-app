@@ -25,6 +25,7 @@ const K = {
   fmPlayed: "drift_fm_played",
   fmRecommended: "drift_fm_recommended",
   hostBubbleOn: "drift_host_bubble_on",
+  hostVoiceOn: "drift_host_voice_on",
 } as const;
 
 /**
@@ -64,6 +65,8 @@ interface PlayerState {
   muted: boolean;
   /** 主持人台词气泡开关（持久化，默认开） */
   hostBubbleOn: boolean;
+  /** 主持人台词语音播报开关（D3，持久化，默认关；依赖 hostBubbleOn 语境） */
+  hostVoiceOn: boolean;
   /** 当前播放进度（秒） */
   currentTime: number;
   /** 当前曲目总时长（秒） */
@@ -103,6 +106,8 @@ interface PlayerState {
   toggleMute: () => void;
   /** 主持人气泡开关切换（持久化） */
   toggleHostBubble: () => void;
+  /** 主持人语音播报开关切换（D3，持久化） */
+  toggleHostVoice: () => void;
   /** 播放模式循环切换：顺序 → 单曲 → 随机 → 顺序 */
   cyclePlayMode: () => void;
   /** 收藏切换（按曲目 id） */
@@ -174,6 +179,7 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
   volume: getJson<number>(K.volume, 1),
   muted: getJson<boolean>(K.muted, false),
   hostBubbleOn: getJson<boolean>(K.hostBubbleOn, true),
+  hostVoiceOn: getJson<boolean>(K.hostVoiceOn, false),
   currentTime: 0,
   duration: 0,
   progress: 0,
@@ -332,6 +338,12 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
     const v = !get().hostBubbleOn;
     set({ hostBubbleOn: v });
     setJson(K.hostBubbleOn, v);
+  },
+
+  toggleHostVoice: () => {
+    const v = !get().hostVoiceOn;
+    set({ hostVoiceOn: v });
+    setJson(K.hostVoiceOn, v);
   },
 
   cyclePlayMode: () => {

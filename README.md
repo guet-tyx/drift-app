@@ -2,7 +2,7 @@
 
 把心事折进纸船，让旋律载着它漂向深海。
 
-「漂流 DRIFT」是一个二次元风格的音乐电台 App，将同名 Web 网站（Next.js 版）的核心听歌体验移植为 **Android / iOS 双端原生 App**。当前为 **MVP 首期**：核心播放体验 + 5 频道电台 + 歌单广场。
+「漂流 DRIFT」是一个二次元风格的音乐电台 App，将同名 Web 网站（Next.js 版）的核心体验移植为 **Android / iOS 双端原生 App**：核心播放链路 + 5 频道电台 + 歌单广场/UGC + 船员证身份成长 + 漂流瓶社区（Supabase）+ AI 角色聊天（直连网站 LLM 代理，含表情包/推荐卡/摘要记忆/TTS 朗读）。
 
 ## ✨ 功能
 
@@ -10,10 +10,10 @@
   - 5 频道：深夜（后摇）/ 日系 / 学习 / 雨天 / 私人 FM（动态推荐引擎）
   - 公告跑马灯「航线」、角色区「星海守望者」每日一句、歌单横滑推荐
   - **AI 聊天入口在首页角色区**：点击汐 / 流明 / 朔空 / 悠 任意头像即进入对应角色的 AI 聊天页（不是独立按钮）
-- **播放器**（全屏 Modal）：曲目列表 / 进度拖动 / 三种播放模式（顺序、单曲、随机）/ 收藏 / 定时关闭（15/30/60/自定义）
+- **播放器**（全屏 Modal）：曲目列表 / 进度拖动 / 三种播放模式（顺序、单曲、随机）/ 收藏 / 定时关闭（15/30/60/自定义）；主持人台词气泡（💬）+ 可选语音播报（D3，「语音」开关，网站 /api/chat/tts MiMo 角色音色，无 key 时静默降级仅文字）
 - **歌单广场**：风格 × 场景 × 情绪筛选 + 排序，歌单详情可播放全部 / 收藏
 - **漂流（社区）**：投瓶（绑定当前播放歌曲）→ 拾瓶 → 回信，漂流广场（最新/热门）点赞、今日热榜、星海来讯收件箱、敏感词前置审核 + 举报；行为联动船员证（羁绊/徽章/每日任务）
-- **AI 角色聊天**（Phase D 核心对话 + D2 贴纸/推荐卡/摘要记忆）：4 角色（汐/流明/朔空/悠）persona 与网站同源；首页角色卡点入全屏聊天，App 直连网站 `/api/chat`（`stream:false` 非流式，密钥不出服务端），回复打字机动效；表情包收发（4 角色 × 8 张，回复中 `[sticker:]` 自动拆分为独立贴纸消息）、`[music:]`/`[playlist:]` 推荐卡（点击直接播放/进歌单）、长对话自动总结 + 关键记忆注入（`/api/chat/summarize`，防失忆）；站点不可达/503 no-key/超时自动降级本地回复池（离线可聊），横幅提示 + 重试探测
+- **AI 角色聊天**（Phase D 核心对话 + D2 贴纸/推荐卡/摘要记忆 + D3 TTS 朗读）：4 角色（汐/流明/朔空/悠）persona 与网站同源；首页角色卡点入全屏聊天，App 直连网站 `/api/chat`（`stream:false` 非流式，密钥不出服务端），回复打字机动效；表情包收发（4 角色 × 8 张，回复中 `[sticker:]` 自动拆分为独立贴纸消息）、`[music:]`/`[playlist:]` 推荐卡（点击直接播放/进歌单）、长对话自动总结 + 关键记忆注入（`/api/chat/summarize`，防失忆）、AI 回复 TTS 朗读（角色音色，音乐自动降混）；站点不可达/503 no-key/超时自动降级本地回复池（离线可聊），横幅提示 + 重试探测
 - **底部导航**：首页 / 歌单 / 船员证 / 漂流 / 设置
 - **Mini Player**：底部常驻播放条，全局切歌
 
@@ -24,7 +24,7 @@
 | 框架 | React Native 0.86 + TypeScript + Expo SDK 57（Development Build） |
 | 路由 | expo-router（Stack + Tabs） |
 | 状态 | Zustand（player store，语义与网站对齐） |
-| 音频 | react-native-track-player（后台播放 / 锁屏控制） |
+| 音频 | react-native-track-player（后台播放 / 锁屏控制）+ expo-audio（TTS 朗读并行声道，D3） |
 | 动效 | react-native-reanimated（跑马灯 / 进度条，只动 transform/opacity） |
 | 图标 | react-native-svg 纯矢量频道图标（规避模拟器 emoji 渲染异常） |
 | 存储 | react-native-mmkv |
@@ -100,14 +100,14 @@ npm run check            # 门禁：typecheck + test
 
 音频 URL 分两层解析（`src/lib/config.ts` + `src/lib/audio/track-mapper.ts`）：
 
-- **dev（`__DEV__`）**：走局域网 dev server，默认 `http://10.0.122.184:3000`；本地 `/music|/audio` 路径优先。真机换 IP 时用 `.env` / `.env.local` 的 `EXPO_PUBLIC_DEV_SITE_BASE` 覆盖，不用改代码。
+- **dev（`__DEV__`）**：走局域网 dev server（默认地址见 `src/lib/config.ts`）；本地 `/music|/audio` 路径优先。真机/模拟器换 IP 时用 `.env` / `.env.local` 的 `EXPO_PUBLIC_DEV_SITE_BASE` 覆盖，不用改代码。
 - **release**：读 `EXPO_PUBLIC_SITE_BASE`（⚠️ 必须 https——Android release 包在 API 9+ 默认拦截明文 HTTP；未配置则 `SITE_BASE` 为空，源选择自动跳过本地路径、直接使用 `tracks.ts` 里的远程完整 URL（CDN / SoundHelix 直链），release 包开箱即可通过 https 播放）。
 
-> 💡 **dev 无网站服务器时的本地音频**：App 启动会探测 `SITE_BASE` 是否可达；不可达则自动改走 CDN/远程源，不再每首等网络超时（见 `src/lib/config.ts`）。想让本地源（`/audio|/music`）直出且内容正确，直接起一个静态文件服务即可：
+> 💡 **dev 无网站服务器时的本地音频**：App 启动会探测 `SITE_BASE` 是否可达；不可达则自动改走 CDN/远程源，不再每首等网络超时（见 `src/lib/config.ts`）。想让本地源（`/audio|/music`）直出且内容正确，在网站仓库的 `public/` 目录起一个静态文件服务即可：
 > ```
-> cd D:\agent开发\前端demo\二次元音乐网站\public && python -m http.server 3000 --bind 0.0.0.0
+> cd <网站仓库>/public && python -m http.server 3000 --bind 0.0.0.0
 > ```
-> 音频走局域网 IP（10.0.122.184:3000）不依赖模拟器 DNS；比自行连 Next.js dev server 更稳。
+> 音频走宿主局域网 IP 不依赖模拟器 DNS；比自行连 Next.js dev server 更稳。
 
 配置项与 release 签名见 `.env.example`。
 
@@ -118,7 +118,7 @@ App 直连网站已部署的 `/api/chat`（LLM 密钥留在网站服务端，App
 - 传输用 route 内置的**非流式模式**（请求体 `stream: false`，整段 JSON 返回），规避 RN fetch 不支持 SSE 流式读取；回复到达后客户端做打字机动效（`src/lib/chat/typing.ts`，与网站同款）。
 - 站点根由 `EXPO_PUBLIC_CHAT_API_BASE` 配置（`src/lib/config.ts`），默认 `https://www.tyx66612.xin`；局域网 dev server 联调时覆盖，**置空则聊天整体走本地回复池**（离线可聊）。
 - 降级对齐项目惯例：未配置 / 探测 503 no-key（记忆化）/ 请求失败 / 45s 超时 → 本地关键词回复池（`src/lib/chat/local.ts`），聊天页横幅提示 + 重试探测。
-- 会话按角色隔离并持久化 MMKV（`drift_chat_<roleId>`）；D2 已补：表情包（`assets/stickers/` 32 张，sync 脚本同步）、Markdown 排版 + 推荐卡（`src/lib/chat/markdown.ts`）、对话自动总结与关键记忆（`src/lib/chat/summarize.ts`，`drift_chat_summary_*` / `drift_chat_memories_*` 持久化）；TTS / 情绪 / 主动反问 / 社区上下文二期。
+- 会话按角色隔离并持久化 MMKV（`drift_chat_<roleId>`）；D2 已补：表情包（`assets/stickers/` 32 张，sync 脚本同步）、Markdown 排版 + 推荐卡（`src/lib/chat/markdown.ts`）、对话自动总结与关键记忆（`src/lib/chat/summarize.ts`，`drift_chat_summary_*` / `drift_chat_memories_*` 持久化）；D3 已补：TTS 朗读（`src/stores/tts.ts`，直连 `/api/chat/tts`，expo-audio 单实例播放 + LRU 50 条文件缓存 + 朗读期音乐降混 25%，MiMo 无 key 时静默降级）；情绪 / 主动反问 / 社区上下文二期。
 
 ## 🌊 社区功能（漂流瓶 / 热榜 / 审核）
 
@@ -149,7 +149,7 @@ App 直连网站已部署的 `/api/chat`（LLM 密钥留在网站服务端，App
 |---|---|
 | ✅ MVP（当前） | 首页、播放器、5 频道电台、歌单广场 / 详情、收藏、播放模式、定时关闭、身份与成长体系、UGC 歌单、主持人气泡 |
 | ✅ 社区（Phase C） | 漂流瓶（投/拾/回信）、漂流广场、今日热榜、星海来讯、敏感词审核 + 举报、Supabase 匿名客户端（离线自动降级） |
-| ✅ AI 角色聊天（Phase D + D2） | 4 角色直连网站 `/api/chat`（非流式 + 打字机动效）、表情包收发、`[music:]`/`[playlist:]` 推荐卡、长对话摘要记忆注入、本地回复池降级、会话持久化；TTS / 情绪系统二期再补 |
+| ✅ AI 角色聊天（Phase D + D2/D3） | 4 角色直连网站 `/api/chat`（非流式 + 打字机动效）、表情包收发、`[music:]`/`[playlist:]` 推荐卡、长对话摘要记忆注入、TTS 角色音色朗读（主持播报 + 聊天朗读）、本地回复池降级、会话持久化；情绪系统二期再补 |
 | 🚧 二期 | 星海周榜 / 金句集、同船弹幕、关注、留言墙、共听 |
 
 详见 [`APP_DEV_PLAN.md`](./APP_DEV_PLAN.md)。

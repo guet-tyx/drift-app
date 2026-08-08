@@ -35,7 +35,8 @@
       "expo-asset",
       "expo-router",
       "./plugins/with-release-signing",
-      "./plugins/with-permission-convergence"
+      "./plugins/with-permission-convergence",
+      "expo-audio"
     ]
   }
 }

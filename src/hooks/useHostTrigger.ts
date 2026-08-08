@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { hostLinesOf, pickLine, type HostTrigger } from "@/data/host-lines";
 import { usePlayerStore } from "@/stores/player";
+import { useTtsStore } from "@/stores/tts";
 
 /** 每 3 首曲目触发一次介绍 */
 const PER3_COUNT = 3;
@@ -15,18 +16,22 @@ interface HostBubbleState {
 }
 
 /**
- * 主持人台词气泡触发（对齐网站 useHostTrigger，删去 TTS 分支）：
+ * 主持人台词气泡触发（对齐网站 useHostTrigger）：
  * - enter：频道切换（非首次挂载）
  * - per3：连续播放满 3 首
  * - idle：暂停 60s 无操作触发一次
- * hostBubbleOn 关闭时全部短路。
- * ⚠️ TTS 语音播报（hostVoiceOn）依赖 D2，接入时在 showLine 尾部添加 speak 调用。
+ * hostBubbleOn 关闭时全部短路；hostVoiceOn 开启时同步 TTS 播报（D3，网站同款）。
  */
+
+/** 主持语音请求序号（与网站 hostSpeakSeq 同款，区分同一台词的多次播报） */
+let hostSpeakSeq = 0;
+
 export function useHostTrigger() {
   const channelId = usePlayerStore((s) => s.channelId);
   const currentIndex = usePlayerStore((s) => s.currentIndex);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const hostBubbleOn = usePlayerStore((s) => s.hostBubbleOn);
+  const hostVoiceOn = usePlayerStore((s) => s.hostVoiceOn);
 
   const [state, setState] = useState<HostBubbleState>({
     text: null,
@@ -34,7 +39,7 @@ export function useHostTrigger() {
     bubbleKey: 0,
   });
 
-  // 触发核心（供各时机复用）：取台词并显示
+  // 触发核心（供各时机复用）：取台词并显示（+ 语音播报）
   const showLine = (channelId: string, trigger: HostTrigger) => {
     const host = hostLinesOf(channelId);
     if (!host) return;
@@ -45,7 +50,17 @@ export function useHostTrigger() {
       trigger,
       bubbleKey: s.bubbleKey + 1,
     }));
+    // D3：语音开关开启时同步播报（MiMo 不可用时 store 内静默降级）
+    if (usePlayerStore.getState().hostVoiceOn) {
+      hostSpeakSeq += 1;
+      void useTtsStore.getState().speak(`host-${hostSpeakSeq}`, line, host.roleId);
+    }
   };
+
+  // 语音开关关闭 → 停止正在播放的主持语音（同网站：只显示文字气泡）
+  useEffect(() => {
+    if (!hostVoiceOn) useTtsStore.getState().stop();
+  }, [hostVoiceOn]);
 
   // enter：频道切换
   const prevChannelRef = useRef<string | null>(channelId);
