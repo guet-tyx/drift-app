@@ -27,6 +27,8 @@ interface ListenStore extends ListenStats {
   noteListen: (trackId: string) => void;
   /** 暂停时清零连续计数（对齐网站 resetListenStreak 语义） */
   resetStreak: () => void;
+  /** 重置全部收听统计（设置页危险区；影响听歌报告/羁绊/徽章判定源，持久化由订阅写回） */
+  resetAll: () => void;
 }
 
 const DEFAULT_STATS: ListenStats = {
@@ -56,6 +58,10 @@ export const useListenStore = create<ListenStore>()((set, get) => ({
     const s = get();
     if (s.streak === 0) return;
     set({ streak: 0 });
+  },
+
+  resetAll: () => {
+    set({ ...DEFAULT_STATS });
   },
 }));
 

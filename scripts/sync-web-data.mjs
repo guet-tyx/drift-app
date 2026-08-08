@@ -13,7 +13,7 @@
  * 用法  : node scripts/sync-web-data.mjs [--verify]
  *         --verify 同步后运行 tsc --noEmit 校验类型闭合
  */
-import { mkdirSync, copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, copyFileSync, existsSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
@@ -142,6 +142,32 @@ for (const [src, dest] of FILES) {
   console.log(`[sync]   ✓ ${src}`);
 }
 console.log(`[sync] 数据文件：${copied}/${FILES.length}`);
+
+// ---------- 1.5 原始文本资产（版权清单/许可证 → TS 常量，设置页展示） ----------
+/** 文本 → TS 常量文件（JSON.stringify 形式，避免 md 内反引号破坏模板字符串） */
+function writeTextTs(destRel, exportName, text, source) {
+  const destPath = resolve(APP_ROOT, destRel);
+  const banner = `/**
+ * ⚠️ 本文件由 scripts/sync-web-data.mjs 自动生成，勿手改。
+ * 源：${source}
+ */
+`;
+  writeFileSync(destPath, `${banner}export const ${exportName} = ${JSON.stringify(text)};\n`);
+  console.log(`[sync]   ✓ ${destRel}（${text.length} 字符）`);
+}
+
+const creditsSrc = resolve(WEB_ROOT, "public/music/CREDITS.md");
+if (existsSync(creditsSrc)) {
+  writeTextTs("src/data/credits.ts", "CREDITS_MD", readFileSync(creditsSrc, "utf8"), creditsSrc);
+} else {
+  console.warn("[sync] ⚠️ 跳过（源缺失）：public/music/CREDITS.md");
+}
+const licenseSrc = resolve(APP_ROOT, "LICENSE");
+if (existsSync(licenseSrc)) {
+  writeTextTs("src/data/license.ts", "LICENSE_TEXT", readFileSync(licenseSrc, "utf8"), licenseSrc);
+} else {
+  console.warn("[sync] ⚠️ 跳过（源缺失）：LICENSE");
+}
 
 // ---------- 2. 图片资源 + 映射表 ----------
 const imageMap = {}; // web 路径 → require 相对路径（相对 src/lib/）

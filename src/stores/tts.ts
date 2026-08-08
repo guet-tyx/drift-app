@@ -31,6 +31,10 @@ export interface TtsState {
   /** 朗读指定内容；同 key 再点 = 停止 */
   speak: (key: string, text: string, roleId: string) => Promise<void>;
   stop: () => void;
+  /** 清空音频文件缓存（设置页数据管理；先 stop 再逐条删文件） */
+  clearCache: () => void;
+  /** 当前缓存条数（设置页展示） */
+  cacheCount: () => number;
 }
 
 /** 单实例播放器（惰性创建，speak 间复用前先 release） */
@@ -276,5 +280,15 @@ export const useTtsStore = create<TtsState>()((set, get) => {
         errorText: null,
       });
     },
+
+    clearCache: () => {
+      get().stop();
+      for (const uri of cache.values()) {
+        FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      }
+      cache.clear();
+    },
+
+    cacheCount: () => cache.size,
   };
 });

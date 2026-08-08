@@ -110,6 +110,8 @@ interface PlayerState {
   toggleHostVoice: () => void;
   /** 播放模式循环切换：顺序 → 单曲 → 随机 → 顺序 */
   cyclePlayMode: () => void;
+  /** 播放模式直选（设置页分段选择） */
+  setPlayMode: (mode: PlayMode) => void;
   /** 收藏切换（按曲目 id） */
   toggleLike: (id: string) => void;
   /** 歌单收藏切换 */
@@ -352,6 +354,13 @@ export const usePlayerStore = create<PlayerState>()((set, get) => ({
     set({ playMode: nextMode });
     setJson(K.playMode, nextMode);
     guard(audio.setRepeatMode(nextMode));
+  },
+
+  setPlayMode: (mode) => {
+    if (get().playMode === mode) return;
+    set({ playMode: mode });
+    setJson(K.playMode, mode);
+    guard(audio.setRepeatMode(mode));
   },
 
   toggleLike: (id) => {

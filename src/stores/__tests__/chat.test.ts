@@ -40,6 +40,7 @@ const chat = require("@/stores/chat") as {
       clear: (roleId: string) => void;
       restore: (roleId: string) => void;
       probe: () => Promise<boolean>;
+      resetServiceCache: () => void;
     };
     setState: (partial: Record<string, unknown>) => void;
   };
@@ -416,6 +417,28 @@ describe("probe 探测", () => {
     const r2 = await chat.useChatStore.getState().send("soku", "再试");
     expect(r2).toEqual({ ok: true, degraded: false });
     expect(chat.useChatStore.getState().messages.soku.at(-1)?.text).toBe("恢复了");
+  });
+});
+
+describe("resetServiceCache（设置页调试）", () => {
+  it("清除 no-key 记忆后重新发起请求", async () => {
+    // 先构造 no-key 记忆
+    fetchSpy.mockResolvedValue(mockRes(503, { error: "no-key" }) as unknown as Response);
+    const r1 = await chat.useChatStore.getState().send("yoe", "降级记忆构造句");
+    expect(r1).toEqual({ ok: true, degraded: true });
+
+    // 记忆期内直接本地，不打 API
+    fetchSpy.mockClear();
+    const r2 = await chat.useChatStore.getState().send("yoe", "记忆期内一句");
+    expect(r2).toEqual({ ok: true, degraded: true });
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // 重置后重新走 API
+    chat.useChatStore.getState().resetServiceCache();
+    fetchSpy.mockResolvedValue(mockRes(200, { ok: true, content: "恢复后的回复" }) as unknown as Response);
+    const r3 = await chat.useChatStore.getState().send("yoe", "重置后再试");
+    expect(r3).toEqual({ ok: true, degraded: false });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 

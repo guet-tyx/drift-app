@@ -15,6 +15,7 @@
 - **漂流（社区）**：投瓶（绑定当前播放歌曲）→ 拾瓶 → 回信，漂流广场（最新/热门）点赞、今日热榜、星海来讯收件箱、敏感词前置审核 + 举报；行为联动船员证（羁绊/徽章/每日任务）
 - **AI 角色聊天**（Phase D 核心对话 + D2 贴纸/推荐卡/摘要记忆 + D3 TTS 朗读）：4 角色（汐/流明/朔空/悠）persona 与网站同源；首页角色卡点入全屏聊天，App 直连网站 `/api/chat`（`stream:false` 非流式，密钥不出服务端），回复打字机动效；表情包收发（4 角色 × 8 张，回复中 `[sticker:]` 自动拆分为独立贴纸消息）、`[music:]`/`[playlist:]` 推荐卡（点击直接播放/进歌单）、长对话自动总结 + 关键记忆注入（`/api/chat/summarize`，防失忆）、AI 回复 TTS 朗读（角色音色，音乐自动降混）；站点不可达/503 no-key/超时自动降级本地回复池（离线可聊），横幅提示 + 重试探测
 - **底部导航**：首页 / 歌单 / 船员证 / 漂流 / 设置
+- **设置**：播放模式直选与主持人气泡/语音开关（与播放器联动）、数据管理（按角色清聊天/清朗读缓存/重置收听统计，二次确认）、服务状态探测（AI 聊天/TTS/社区云徽章 + 降级缓存重置）、关于与版权（版本号、Kevin MacLeod CC BY 4.0 授权清单、MIT 许可）
 - **Mini Player**：底部常驻播放条，全局切歌
 
 ## 🛠 技术栈
@@ -37,11 +38,13 @@ app/                      # expo-router 页面
   (tabs)/                 # 底部 Tab：首页 / 歌单 / 船员证 / 漂流 / 设置
   player/                 # 全屏播放器（Modal）
   chat/                   # AI 角色聊天页（动态段 [roleId]）
+  credits.tsx             # 音乐授权清单 / 开源许可展示页
 src/
   components/
     home/                 # Hero / Marquee / CharacterStrip / PlaylistRail / ChannelIcon
     bottle/               # LaunchCard / DockCard / DriftCard / DriftSquare / HotTodayPanel / InboxModal
     chat/                 # MessageMarkdown（气泡排版 + 歌曲/歌单推荐卡）
+    settings/             # SettingsRow（设置页通用行 + 状态徽章）
     player/               # MiniPlayer / ChannelTabs / ProgramList / ProgressSlider / SleepTimerSheet
     shared/               # GlassCard / SectionHead / StarSeaBg（全站玻璃卡 + 星海背景）
   data/                   # 从网站同步的静态数据：曲库 / 歌单 / 频道 / 角色 / 每日一句 / 敏感词

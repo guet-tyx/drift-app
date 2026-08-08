@@ -32,6 +32,7 @@ const listen = require("@/stores/listen") as {
       maxListenStreak: number;
       noteListen: (id: string) => void;
       resetStreak: () => void;
+      resetAll: () => void;
     };
     setState: (partial: {
       trackCounts?: Record<string, number>;
@@ -89,6 +90,37 @@ describe("resetStreak", () => {
     expect(s().streak).toBe(0);
     expect(s().trackCounts.t01).toBe(1);
     expect(s().listenByDay["2026-08-07"]).toBe(2);
+  });
+});
+
+describe("resetAll（设置页危险区）", () => {
+  it("清零全部统计并持久化覆盖（含 maxListenStreak）", () => {
+    s().noteListen("t01");
+    s().noteListen("t01");
+    s().noteListen("t02");
+    expect(s().maxListenStreak).toBe(3);
+
+    s().resetAll();
+    expect(s().trackCounts).toEqual({});
+    expect(s().listenByDay).toEqual({});
+    expect(s().streak).toBe(0);
+    expect(s().maxListenStreak).toBe(0);
+
+    // 持久化同步清零（订阅写回）
+    const stored = storage.getJson<{
+      trackCounts: Record<string, number>;
+      listenByDay: Record<string, number>;
+      streak: number;
+      maxListenStreak: number;
+    }>("drift_listen_stats", {
+      trackCounts: {},
+      listenByDay: {},
+      streak: 0,
+      maxListenStreak: 0,
+    });
+    expect(stored.trackCounts).toEqual({});
+    expect(stored.listenByDay).toEqual({});
+    expect(stored.maxListenStreak).toBe(0);
   });
 });
 

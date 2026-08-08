@@ -97,6 +97,8 @@ export interface ChatState {
   deleteMessage: (roleId: string, msgId: string) => void;
   /** 轻量探测 AI 连通性（服务端仅检查 provider key，不调用模型） */
   probe: () => Promise<boolean>;
+  /** 重置服务端就绪缓存（设置页调试：清除 no-key 记忆，下次发送重新探测） */
+  resetServiceCache: () => void;
   /** 清空某角色会话（同时重置摘要与记忆） */
   clear: (roleId: string) => void;
 }
@@ -464,6 +466,10 @@ export const useChatStore = create<ChatState>()((set, get) => {
       commitMessages(roleId, [...msgs.slice(0, start), ...msgs.slice(end + 1)]);
       const degraded = await startReply(roleId, msgs.slice(0, start), start);
       return { ok: true, degraded };
+    },
+
+    resetServiceCache: () => {
+      apiReadyCache = null;
     },
 
     deleteMessage: (roleId, msgId) => {

@@ -83,6 +83,8 @@ const tts = require("@/stores/tts") as {
       probe: () => Promise<void>;
       speak: (key: string, text: string, roleId: string) => Promise<void>;
       stop: () => void;
+      clearCache: () => void;
+      cacheCount: () => number;
     };
     setState: (partial: Record<string, unknown>) => void;
   };
@@ -233,5 +235,23 @@ describe("stop / probe / LRU", () => {
     expect(fs.writeAsStringAsync).toHaveBeenCalledTimes(51);
     // 淘汰数 = 累计条目 - 上限（此前条目均唯一）
     expect(fs.deleteAsync).toHaveBeenCalledTimes(mockTotalWrites + 51 - 50);
+  });
+
+  it("clearCache：逐条删文件并清空（设置页数据管理）", async () => {
+    fetchSpy.mockResolvedValue(mockRes(200) as unknown as Response);
+    await tts.useTtsStore.getState().speak("c1", "缓存清空测试一", "sio");
+    await tts.useTtsStore.getState().speak("c2", "缓存清空测试二", "sio");
+    const count = tts.useTtsStore.getState().cacheCount();
+    expect(count).toBeGreaterThanOrEqual(2);
+
+    const deletedBefore = fs.deleteAsync.mock.calls.length;
+    tts.useTtsStore.getState().clearCache();
+    expect(fs.deleteAsync).toHaveBeenCalledTimes(deletedBefore + count);
+    expect(tts.useTtsStore.getState().cacheCount()).toBe(0);
+
+    // 清空后同一内容重新合成（缓存未命中）
+    const callsBefore = fetchSpy.mock.calls.length;
+    await tts.useTtsStore.getState().speak("c3", "缓存清空测试一", "sio");
+    expect(fetchSpy).toHaveBeenCalledTimes(callsBefore + 1);
   });
 });
