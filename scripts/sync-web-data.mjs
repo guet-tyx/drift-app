@@ -38,6 +38,7 @@ const FILES = [
   ["src/data/host-lines.ts", "src/data/host-lines.ts"],
   ["src/data/greetings.ts", "src/data/greetings.ts"],
   ["src/data/marquee.ts", "src/data/marquee.ts"],
+  ["src/data/stickers.ts", "src/data/stickers.ts"],
   // 纯逻辑（无浏览器依赖）
   // 注：random.ts 不在白名单——App 端是其超集（含 shuffle），同步会被网站版覆盖丢失
   ["src/lib/recommend/fmEngine.ts", "src/lib/recommend/fmEngine.ts"],
@@ -101,6 +102,13 @@ const IMAGE_DIRS = [
     webDir: "public/images",
     assetsDir: "assets/backgrounds",
     include: (f) => f === "star-sea-bg.webp",
+    webPathOf: (f) => `/images/${f}`,
+  },
+  {
+    // 角色聊天表情包（D2，4 角色 × 8 张 Q 版贴纸）
+    webDir: "public/images",
+    assetsDir: "assets/stickers",
+    include: (f) => /^\w+-sticker-\d{2}\.webp$/.test(f),
     webPathOf: (f) => `/images/${f}`,
   },
 ];

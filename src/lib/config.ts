@@ -12,6 +12,14 @@ const PROD_SITE_BASE = process.env.EXPO_PUBLIC_SITE_BASE ?? "";
 /** 当前生效的站点根（release 未配置远程站点时为空串） */
 export const SITE_BASE = __DEV__ ? DEV_SITE_BASE : PROD_SITE_BASE;
 
+/**
+ * AI 角色聊天的 LLM 代理站点根（Phase D）：App 直连网站已部署的 /api/chat
+ * （密钥不出服务端；RN 用 stream:false 非流式模式）。默认线上站点，
+ * 局域网 dev server 联调时用 EXPO_PUBLIC_CHAT_API_BASE 覆盖。
+ */
+export const CHAT_API_BASE =
+  process.env.EXPO_PUBLIC_CHAT_API_BASE ?? "https://www.tyx66612.xin";
+
 /** 是否有可用的站点前缀来解析本地路径（有 → 源选择优先 /music|/audio 本地源） */
 export function hasLocalAudioBase(): boolean {
   return SITE_BASE.length > 0;

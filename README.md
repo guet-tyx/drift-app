@@ -9,9 +9,11 @@
 - **首页**：星海背景 + 品牌大标题 + 5 频道快捷入口，频道点击即播放该频道曲目并进入全屏播放器
   - 5 频道：深夜（后摇）/ 日系 / 学习 / 雨天 / 私人 FM（动态推荐引擎）
   - 公告跑马灯「航线」、角色区「星海守望者」每日一句、歌单横滑推荐
+  - **AI 聊天入口在首页角色区**：点击汐 / 流明 / 朔空 / 悠 任意头像即进入对应角色的 AI 聊天页（不是独立按钮）
 - **播放器**（全屏 Modal）：曲目列表 / 进度拖动 / 三种播放模式（顺序、单曲、随机）/ 收藏 / 定时关闭（15/30/60/自定义）
 - **歌单广场**：风格 × 场景 × 情绪筛选 + 排序，歌单详情可播放全部 / 收藏
 - **漂流（社区）**：投瓶（绑定当前播放歌曲）→ 拾瓶 → 回信，漂流广场（最新/热门）点赞、今日热榜、星海来讯收件箱、敏感词前置审核 + 举报；行为联动船员证（羁绊/徽章/每日任务）
+- **AI 角色聊天**（Phase D 核心对话 + D2 贴纸/推荐卡/摘要记忆）：4 角色（汐/流明/朔空/悠）persona 与网站同源；首页角色卡点入全屏聊天，App 直连网站 `/api/chat`（`stream:false` 非流式，密钥不出服务端），回复打字机动效；表情包收发（4 角色 × 8 张，回复中 `[sticker:]` 自动拆分为独立贴纸消息）、`[music:]`/`[playlist:]` 推荐卡（点击直接播放/进歌单）、长对话自动总结 + 关键记忆注入（`/api/chat/summarize`，防失忆）；站点不可达/503 no-key/超时自动降级本地回复池（离线可聊），横幅提示 + 重试探测
 - **底部导航**：首页 / 歌单 / 船员证 / 漂流 / 设置
 - **Mini Player**：底部常驻播放条，全局切歌
 
@@ -34,10 +36,12 @@
 app/                      # expo-router 页面
   (tabs)/                 # 底部 Tab：首页 / 歌单 / 船员证 / 漂流 / 设置
   player/                 # 全屏播放器（Modal）
+  chat/                   # AI 角色聊天页（动态段 [roleId]）
 src/
   components/
     home/                 # Hero / Marquee / CharacterStrip / PlaylistRail / ChannelIcon
     bottle/               # LaunchCard / DockCard / DriftCard / DriftSquare / HotTodayPanel / InboxModal
+    chat/                 # MessageMarkdown（气泡排版 + 歌曲/歌单推荐卡）
     player/               # MiniPlayer / ChannelTabs / ProgramList / ProgressSlider / SleepTimerSheet
     shared/               # GlassCard / SectionHead / StarSeaBg（全站玻璃卡 + 星海背景）
   data/                   # 从网站同步的静态数据：曲库 / 歌单 / 频道 / 角色 / 每日一句 / 敏感词
@@ -45,8 +49,9 @@ src/
     api/                  # 漂流瓶 / 热榜 查询层（cloud.ts 云端执行 + 网络异常自动降级本地）
     supabase/             # 匿名客户端（url-polyfill + MMKV auth storage）
     audio/                # RNTP 播放服务与封装
+    chat/                 # 打字机 / 本地回复池 / 贴纸拆分 / Markdown 解析 / 对话总结（纯逻辑可测）
     recommend/fmEngine.ts # 私人 FM 推荐引擎（纯 TS）
-  stores/                 # player / listen / identity / quests / ugcPlaylists / bottle（Zustand）
+  stores/                 # player / listen / identity / quests / ugcPlaylists / bottle / chat（Zustand）
   theme/                  # 设计变量（深空蓝玻璃卡配色）
   types/                  # 数据模型（与网站同源）
 scripts/                  # 数据同步 / smoke 检查 / 依赖补丁
@@ -67,6 +72,16 @@ npm run android
 ```
 
 > 说明：本项目需要 **Development Build**（含原生模块：track-player / mmkv / reanimated / svg），`npm run android` 会触发原生编译；`npx expo start` 首次运行时需选择开发客户端。
+
+### ❓ 常见问题
+
+- **模拟器上歌曲不播放 / 一直加载**：新建的 Android 模拟器默认 **WiFi 未连接**，音频走远程 URL 需要联网。在模拟器内打开设置连 WiFi，或宿主执行：
+  ```
+  adb shell cmd wifi connect-network AndroidWifi open
+  ```
+  联网后重启 App 即可（音频源不可达时会自动探测并切 CDN/远程源，见 `src/lib/config.ts`）。真机无此问题。
+- **找不到 AI 聊天入口**：首页中部「星海守望者」区块，点击 4 个角色**头像**任意一个即进入聊天页（汐/流明/朔空/悠）；没有独立的「AI 聊天」按钮。
+- **安装依赖失败**：react/react-dom 存在 pre-existing peer 冲突，必须用 `npm install --legacy-peer-deps`（见「已知风险」）。
 
 ### 其他脚本
 
@@ -95,6 +110,15 @@ npm run check            # 门禁：typecheck + test
 > 音频走局域网 IP（10.0.122.184:3000）不依赖模拟器 DNS；比自行连 Next.js dev server 更稳。
 
 配置项与 release 签名见 `.env.example`。
+
+### AI 角色聊天（Phase D）
+
+App 直连网站已部署的 `/api/chat`（LLM 密钥留在网站服务端，App 不带 key）：
+
+- 传输用 route 内置的**非流式模式**（请求体 `stream: false`，整段 JSON 返回），规避 RN fetch 不支持 SSE 流式读取；回复到达后客户端做打字机动效（`src/lib/chat/typing.ts`，与网站同款）。
+- 站点根由 `EXPO_PUBLIC_CHAT_API_BASE` 配置（`src/lib/config.ts`），默认 `https://www.tyx66612.xin`；局域网 dev server 联调时覆盖，**置空则聊天整体走本地回复池**（离线可聊）。
+- 降级对齐项目惯例：未配置 / 探测 503 no-key（记忆化）/ 请求失败 / 45s 超时 → 本地关键词回复池（`src/lib/chat/local.ts`），聊天页横幅提示 + 重试探测。
+- 会话按角色隔离并持久化 MMKV（`drift_chat_<roleId>`）；D2 已补：表情包（`assets/stickers/` 32 张，sync 脚本同步）、Markdown 排版 + 推荐卡（`src/lib/chat/markdown.ts`）、对话自动总结与关键记忆（`src/lib/chat/summarize.ts`，`drift_chat_summary_*` / `drift_chat_memories_*` 持久化）；TTS / 情绪 / 主动反问 / 社区上下文二期。
 
 ## 🌊 社区功能（漂流瓶 / 热榜 / 审核）
 
@@ -125,7 +149,8 @@ npm run check            # 门禁：typecheck + test
 |---|---|
 | ✅ MVP（当前） | 首页、播放器、5 频道电台、歌单广场 / 详情、收藏、播放模式、定时关闭、身份与成长体系、UGC 歌单、主持人气泡 |
 | ✅ 社区（Phase C） | 漂流瓶（投/拾/回信）、漂流广场、今日热榜、星海来讯、敏感词审核 + 举报、Supabase 匿名客户端（离线自动降级） |
-| 🚧 二期 | AI 角色聊天、星海周榜 / 金句集、同船弹幕、关注、留言墙、共听 |
+| ✅ AI 角色聊天（Phase D + D2） | 4 角色直连网站 `/api/chat`（非流式 + 打字机动效）、表情包收发、`[music:]`/`[playlist:]` 推荐卡、长对话摘要记忆注入、本地回复池降级、会话持久化；TTS / 情绪系统二期再补 |
+| 🚧 二期 | 星海周榜 / 金句集、同船弹幕、关注、留言墙、共听 |
 
 详见 [`APP_DEV_PLAN.md`](./APP_DEV_PLAN.md)。
 

@@ -16,7 +16,7 @@
 | 平台 | Android 8+ / iOS 15+ |
 | 技术栈 | React Native + TypeScript + Expo SDK 54+ |
 | 首期范围 | 核心播放体验：首页、播放器、5 频道电台、歌单广场/详情、收藏、播放模式、定时关闭 |
-| 二期范围 | AI 角色聊天、漂流瓶、船员证、星海周报、同船弹幕、UGC 歌单 |
+| 二期范围 | 漂流瓶、船员证、星海周报、同船弹幕、UGC 歌单、AI 角色聊天（贴纸 / TTS 二期；核心对话已完成，见 §12） |
 
 ### 1.2 设计原则
 
@@ -49,7 +49,7 @@
 |---|---|---|---|
 | Hero | 星空 canvas + 弹幕层 + 视频背景 | 🟡 简化 | 静态星海背景图 + 标题 + 频道入口（不做视频/弹幕） |
 | Marquee | 公告跑马灯 | 🟢 做 | reanimated 实现 |
-| Character | 角色立绘切换 + 每日一句 + AI 聊天 | 🟡 简化 | 展示立绘 + 每日一句，聊天入口二期 |
+| Character | 角色立绘切换 + 每日一句 + AI 聊天 | 🟢 已做（核心对话） | 立绘 + 每日一句；角色卡点入 AI 聊天（Phase D 核心对话已完成，见 §12） |
 | 播放器 | 队列/进度拖动/音量/三种模式/收藏 | 🟢 做 | 核心，见 §5 |
 | 多频道电台 | 5 频道 + 节目单 + 插队 | 🟢 做 | 核心 |
 | 私人 FM | 推荐引擎 + 进度 | 🟢 做 | 直接迁移 fmEngine |
@@ -59,7 +59,7 @@
 | 歌单详情 | 播放全部/收藏/曲目列表 | 🟢 做 | 核心 |
 | UGC 自建歌单 | 三步创建弹窗 | 🔴 二期 | 依赖更多交互复杂度 |
 | 漂流瓶 | 投/拾/回信/来讯/分享图 | 🔴 二期 | 依赖 Supabase + view-shot |
-| AI 聊天 | 4 角色 persona + SSE 流式 + TTS | 🔴 二期 | 走网站代理，见 §10 |
+| AI 聊天 | 4 角色 persona + 非流式对话 + TTS | 🟢 核心对话已做 | 直连网站 `/api/chat`（`stream:false` + 打字机动效 + 本地降级），见 §12；TTS/贴纸二期 |
 | 船员证 | 代号/羁绊/皮肤/徽章 | 🔴 二期 | |
 | 星海周报 | 收听追踪/分享图 | 🔴 二期 | |
 | 同船弹幕/共听 | Realtime presence | 🔴 二期 | |
@@ -373,7 +373,7 @@ zustand, @supabase/supabase-js（二期）
 
 | 模块 | 关键依赖 | 说明 |
 |---|---|---|
-| AI 角色聊天 | 网站 LLM 代理 + RN SSE 解析 | `fetch + ReadableStream` 流式渲染打字机；`[music:]` chip 复用映射 |
+| AI 角色聊天 | 网站 LLM 代理 | ✅ 核心对话 + D2 已完成：App 直连 `/api/chat`（`stream:false` 非流式）+ 打字机动效；表情包收发（贴纸拆分为独立消息）、Markdown + `[music:]`/`[playlist:]` 推荐卡、`/api/chat/summarize` 长对话摘要与关键记忆注入、本地回复池降级（`src/stores/chat.ts` + `src/lib/chat/*` + `app/chat/[roleId].tsx`）；TTS / 情绪 / 主动反问 / 社区上下文待二期 |
 | TTS 语音 | 网站 tts 代理 + expo-audio 播放 | 主持人台词朗读 |
 | 漂流瓶 | Supabase RPC + `react-native-view-shot` 分享图 | 投/拾/回信/星海来讯全流程 |
 | 船员证 + 周报 | Supabase RPC 直连 | 羁绊/徽章/皮肤；canvas 分享图改为 view-shot 截图 |

@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { SectionHead } from "@/components/shared/SectionHead";
@@ -15,7 +16,7 @@ function currentSlot(): ShioSlot {
   return "day";
 }
 
-/** 角色条：4 位星海守望者头像 + 当前角色每日一句（P1 骨架，AI 聊天二期接入） */
+/** 角色条：4 位星海守望者头像（点击进 AI 聊天）+ 当前角色每日一句 */
 export function CharacterStrip() {
   const slot = currentSlot();
   const lines = CHARACTER_LINES["sio"]?.[slot] ?? CHARACTER_LINES["sio"]?.day;
@@ -23,10 +24,14 @@ export function CharacterStrip() {
 
   return (
     <View style={styles.wrap}>
-      <SectionHead title="星海守望者" subtitle="每晚九点，她们在电台等你" />
+      <SectionHead title="星海守望者" subtitle="点头像和她们聊天 · 每晚九点电台见" />
       <View style={styles.avatarRow}>
         {CHARACTERS.map((c) => (
-          <Pressable key={c.id} style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}>
+          <Pressable
+            key={c.id}
+            onPress={() => router.push(`/chat/${c.id}`)}
+            style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}
+          >
             <View style={styles.avatarRing}>
               <Image source={imageSource(c.avatar)} style={styles.avatar} contentFit="cover" />
             </View>
